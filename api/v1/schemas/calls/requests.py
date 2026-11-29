@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from api.v1.schemas.profiles.profile import ProfileCard
 
@@ -17,6 +17,15 @@ CallRequestCreateSource = Literal["browse", "recents"]
 class CallRequestCreate(BaseModel):
     callee_id: UUID
     source: CallRequestCreateSource = "browse"
+
+
+class QuickMatchFilters(BaseModel):
+    language: str | None = None
+    country: str | None = None
+
+
+class QuickMatchRequest(BaseModel):
+    filters: QuickMatchFilters = Field(default_factory=QuickMatchFilters)
 
 
 class CallRequestResponse(BaseModel):

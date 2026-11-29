@@ -41,7 +41,22 @@ end
 return 0
 """
 
-_expiry_tasks: set[asyncio.Task[None]] = set()
+_expiry_tasks: dict[UUID, asyncio.Task[None]] = {}
+
+
+def cancel_expiry_task(request_id: UUID) -> None:
+    task = _expiry_tasks.pop(request_id, None)
+    if task is not None and task is not asyncio.current_task() and not task.done():
+        task.cancel()
+
+
+async def cancel_all_expiry_tasks() -> None:
+    tasks = list(_expiry_tasks.values())
+    _expiry_tasks.clear()
+    for task in tasks:
+        task.cancel()
+    if tasks:
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 def callee_lock_key(callee_id: UUID) -> str:
@@ -62,6 +77,7 @@ async def _release_lock(key: str, token: str) -> None:
 
 
 async def release_request_locks(request: CallRequest) -> None:
+    cancel_expiry_task(request.id)
     token = str(request.id)
     await _release_lock(callee_lock_key(request.callee_id), token)
     await _release_lock(caller_lock_key(request.caller_id), token)
@@ -96,10 +112,11 @@ def _schedule_expiry(request_id: UUID, delay_seconds: float) -> None:
             await expire_call_request(request_id)
         except asyncio.CancelledError:
             pass
+        finally:
+            _expiry_tasks.pop(request_id, None)
 
-    task = asyncio.create_task(_timer())
-    _expiry_tasks.add(task)
-    task.add_done_callback(_expiry_tasks.discard)
+    cancel_expiry_task(request_id)
+    _expiry_tasks[request_id] = asyncio.create_task(_timer())
 
 
 async def create_call_request(

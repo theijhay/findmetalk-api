@@ -7,6 +7,8 @@ from api.v1.schemas.calls.requests import (
     CallRequestRefEventData,
     CallRequestResponse,
     CallRequestSource,
+    QuickMatchFilters,
+    QuickMatchRequest,
 )
 
 __all__ = [
@@ -18,4 +20,6 @@ __all__ = [
     "CallRequestRefEventData",
     "CallRequestResponse",
     "CallRequestSource",
+    "QuickMatchFilters",
+    "QuickMatchRequest",
 ]
