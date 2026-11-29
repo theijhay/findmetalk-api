@@ -16,6 +16,7 @@ from api.core.auth_crypto import encrypt_email, keyed_hash
 from api.core.redis_client import redis_client
 from api.db.database import AsyncSessionLocal, engine
 from api.v1.models.auth.auth import AuthSession, User
+from api.v1.models.calls.call import Call
 from api.v1.models.calls.call_request import CallRequest
 from api.v1.models.profiles.profile import Profile
 from api.v1.services.auth.sessions import issue_session
@@ -45,6 +46,7 @@ class _Server(uvicorn.Server):
 async def clean_calls(migrated_database: None) -> AsyncIterator[None]:
     async def clean() -> None:
         async with engine.begin() as connection:
+            await connection.execute(delete(Call))
             await connection.execute(delete(CallRequest))
             await connection.execute(delete(Profile))
             await connection.execute(delete(AuthSession))
@@ -293,7 +295,9 @@ async def test_accept_and_cancel_flows_and_caller_not_open_rejection(
                 f"/api/v1/call-requests/{req_ok['id']}/accept", headers=callee_headers
             )
             assert accepted.status_code == 200
-            assert accepted.json()["state"] == "accepted"
+            assert accepted.json()["request"]["state"] == "accepted"
+            assert accepted.json()["call"]["request_id"] == req_ok["id"]
+            assert accepted.json()["media"]["room"] == f"call_{accepted.json()['call']['id']}"
 
             ws_accepted = json.loads(await asyncio.wait_for(ws_caller.recv(), timeout=2.0))
             assert ws_accepted == {
