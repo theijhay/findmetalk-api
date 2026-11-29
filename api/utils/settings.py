@@ -61,8 +61,20 @@ class Settings(BaseSettings):
     WS_HEARTBEAT_INTERVAL_SECONDS: int = Field(default=10, ge=1, le=60)
     WS_PING_INTERVAL_SECONDS: float = Field(default=20.0, ge=0.5, le=120.0)
     WS_CLIENT_EVENTS_PER_SECOND: int = Field(default=20, ge=1, le=200)
+    LIVEKIT_URL: str = "wss://media.example.livekit.cloud"
+    LIVEKIT_API_KEY: SecretStr | None = None
+    LIVEKIT_API_SECRET: SecretStr | None = None
+    MEDIA_TOKEN_TTL_SECONDS: int = Field(default=900, ge=60, le=3600)
 
-    @field_validator("ENCRYPTION_KEY", "EMAIL_HASH_KEY", "JWT_SECRET", "TRUSTED_PROXY_SECRET", mode="before")
+    @field_validator(
+        "ENCRYPTION_KEY",
+        "EMAIL_HASH_KEY",
+        "JWT_SECRET",
+        "TRUSTED_PROXY_SECRET",
+        "LIVEKIT_API_KEY",
+        "LIVEKIT_API_SECRET",
+        mode="before",
+    )
     @classmethod
     def empty_secret_is_unset(cls, value: Any) -> Any:
         return None if value == "" else value
