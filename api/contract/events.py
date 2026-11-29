@@ -19,10 +19,17 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from api.v1.schemas.presence.ws import WsAuthData, WsErrorData, WsSessionReadyData
+
 EVENT_SCHEMA_VERSION = 1
 
-SERVER_EVENTS: dict[str, type[BaseModel]] = {}
-CLIENT_EVENTS: dict[str, type[BaseModel]] = {}
+SERVER_EVENTS: dict[str, type[BaseModel]] = {
+    "error": WsErrorData,
+    "session.ready": WsSessionReadyData,
+}
+CLIENT_EVENTS: dict[str, type[BaseModel]] = {
+    "auth": WsAuthData,
+}
 
 
 def build_event_schema() -> dict[str, Any]:
@@ -36,15 +43,18 @@ def build_event_schema() -> dict[str, Any]:
             defs.update(schema.pop("$defs", {}))
             title = schema.get("title", events[name].__name__)
             defs[title] = schema
+            properties: dict[str, Any] = {
+                "event": {"const": name},
+                "v": {"const": EVENT_SCHEMA_VERSION},
+                "data": {"$ref": f"#/$defs/{title}"},
+            }
+            if direction == "client_to_server":
+                properties["id"] = {"type": "string"}
             variants.append(
                 {
                     "type": "object",
                     "required": ["event", "v", "data"],
-                    "properties": {
-                        "event": {"const": name},
-                        "v": {"const": EVENT_SCHEMA_VERSION},
-                        "data": {"$ref": f"#/$defs/{title}"},
-                    },
+                    "properties": properties,
                     "additionalProperties": False,
                     "x-direction": direction,
                 }

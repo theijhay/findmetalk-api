@@ -2,6 +2,7 @@
 
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from uuid import UUID, uuid4
 
 import jwt
@@ -14,6 +15,7 @@ from api.db.database import AsyncSessionLocal
 from api.utils.settings import settings
 from api.v1.models.auth.auth import AuthSession, SpentRefreshToken, User
 from api.v1.schemas.auth.auth import ConsentRequirements, TokenPair, UserMe
+from api.v1.services.presence.realtime import publish_user_control
 
 
 def user_me(user: User, requirements: ConsentRequirements, *, has_profile: bool = False) -> UserMe:
@@ -154,6 +156,28 @@ async def active_user(user_id: UUID, session_id: UUID) -> User:
     return user
 
 
+async def check_session_status(
+    user_id: UUID, session_id: UUID
+) -> Literal["active", "revoked_or_suspended", "invalid"]:
+    now = datetime.now(UTC)
+    async with AsyncSessionLocal() as db:
+        row = (
+            await db.execute(
+                select(User.status, AuthSession.revoked_at, AuthSession.expires_at, AuthSession.absolute_expires_at)
+                .join(AuthSession, AuthSession.user_id == User.id)
+                .where(User.id == user_id, AuthSession.id == session_id)
+            )
+        ).one_or_none()
+    if row is None:
+        return "invalid"
+    status, revoked_at, expires_at, absolute_expires_at = row
+    if status != "active" or revoked_at is not None:
+        return "revoked_or_suspended"
+    if expires_at <= now or absolute_expires_at <= now:
+        return "revoked_or_suspended"
+    return "active"
+
+
 async def revoke_sessions(user_id: UUID, *, session_id: UUID | None = None) -> None:
     async with AsyncSessionLocal.begin() as db:
         statement = update(AuthSession).where(
@@ -162,3 +186,4 @@ async def revoke_sessions(user_id: UUID, *, session_id: UUID | None = None) -> N
         if session_id is not None:
             statement = statement.where(AuthSession.id == session_id)
         await db.execute(statement.values(revoked_at=datetime.now(UTC)))
+    await publish_user_control(user_id, close_code=4003, target_session_id=session_id)

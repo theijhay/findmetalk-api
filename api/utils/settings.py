@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_TTL_SECONDS: int = Field(default=900, ge=1)
     REFRESH_TOKEN_IDLE_DAYS: int = Field(default=30, ge=1)
     SESSION_MAX_AGE_DAYS: int = Field(default=90, ge=1)
+    WS_TICKET_TTL_SECONDS: int = Field(default=30, ge=5, le=300)
+    WS_AUTH_TIMEOUT_SECONDS: float = Field(default=5.0, ge=0.2, le=30.0)
+    WS_HEARTBEAT_INTERVAL_SECONDS: int = Field(default=10, ge=1, le=60)
+    WS_PING_INTERVAL_SECONDS: float = Field(default=20.0, ge=0.5, le=120.0)
+    WS_CLIENT_EVENTS_PER_SECOND: int = Field(default=20, ge=1, le=200)
 
     @field_validator("ENCRYPTION_KEY", "EMAIL_HASH_KEY", "JWT_SECRET", "TRUSTED_PROXY_SECRET", mode="before")
     @classmethod
