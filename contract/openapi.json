@@ -368,6 +368,47 @@
         ]
       }
     },
+    "/api/v1/consent/requirements": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Read Consent Requirements",
+        "operationId": "read_consent_requirements_api_v1_consent_requirements_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRequirements"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -398,6 +439,72 @@
           },
           "422": {
             "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/consent": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Submit Consent",
+        "operationId": "submit_consent_api_v1_me_consent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMe"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "consent.version_outdated",
             "content": {
               "application/json": {
                 "schema": {
@@ -447,6 +554,56 @@
           "resend_after_seconds"
         ],
         "title": "CodeResponse"
+      },
+      "ConsentRequest": {
+        "properties": {
+          "age_confirmed": {
+            "type": "boolean",
+            "title": "Age Confirmed"
+          },
+          "rules_version": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Rules Version"
+          },
+          "recording_notice_version": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Recording Notice Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "age_confirmed",
+          "rules_version",
+          "recording_notice_version"
+        ],
+        "title": "ConsentRequest"
+      },
+      "ConsentRequirements": {
+        "properties": {
+          "minimum_age": {
+            "type": "integer",
+            "title": "Minimum Age",
+            "default": 18
+          },
+          "rules_version": {
+            "type": "string",
+            "title": "Rules Version"
+          },
+          "recording_notice_version": {
+            "type": "string",
+            "title": "Recording Notice Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules_version",
+          "recording_notice_version"
+        ],
+        "title": "ConsentRequirements"
       },
       "ErrorDetail": {
         "properties": {

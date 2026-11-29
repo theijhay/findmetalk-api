@@ -16,6 +16,7 @@ from api.db.database import AsyncSessionLocal
 from api.utils.settings import settings
 from api.v1.models.auth.auth import EmailCode, User
 from api.v1.schemas.auth.auth import CodeResponse, VerifyResponse
+from api.v1.services.auth.consent import current_consent_requirements
 from api.v1.services.auth.email import EmailSender
 from api.v1.services.auth.rate_limits import reserve_send, reserve_verification
 from api.v1.services.auth.sessions import issue_session, user_me
@@ -83,6 +84,7 @@ async def verify_code(email: str, code: str, client_ip: str) -> VerifyResponse:
     retry_after = await reserve_verification(email_hash, client_ip)
     if retry_after:
         raise HTTPException(429, detail="too_many_requests", headers={"Retry-After": str(retry_after)})
+    requirements = await current_consent_requirements()
     result: VerifyResponse | None = None
     async with AsyncSessionLocal.begin() as session:
         now = await _lock_email(session, email_hash)
@@ -106,7 +108,9 @@ async def verify_code(email: str, code: str, client_ip: str) -> VerifyResponse:
                     session.add(user)
                     await session.flush()
                 tokens = await issue_session(session, user)
-                result = VerifyResponse(**tokens.model_dump(), is_new_user=is_new, user=user_me(user))
+                result = VerifyResponse(
+                    **tokens.model_dump(), is_new_user=is_new, user=user_me(user, requirements)
+                )
     # Failed attempts must commit before the neutral error is raised.
     if result is None:
         raise HTTPException(400, detail="auth.code_invalid")

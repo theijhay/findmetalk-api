@@ -1,4 +1,4 @@
-"""Public email OTP endpoints (FR-AUTH-1, FR-AUTH-4)."""
+"""Auth, session and consent endpoints (FR-AUTH-1, FR-AUTH-2, FR-AUTH-3, FR-AUTH-4)."""
 
 from typing import Annotated
 from uuid import UUID
@@ -11,12 +11,15 @@ from api.v1.models.auth.auth import User
 from api.v1.schemas.auth.auth import (
     CodeRequest,
     CodeResponse,
+    ConsentRequest,
+    ConsentRequirements,
     RefreshRequest,
     TokenPair,
     UserMe,
     VerifyRequest,
     VerifyResponse,
 )
+from api.v1.services.auth.consent import accept_consent, current_consent_requirements
 from api.v1.services.auth.dependencies import bearer_identity, get_current_user, get_signed_in_user
 from api.v1.services.auth.email import EmailSender, get_email_sender
 from api.v1.services.auth.otp import request_code, verify_code
@@ -74,6 +77,20 @@ async def logout_all(user: Annotated[User, Depends(get_current_user)]) -> Respon
     return Response(status_code=204)
 
 
+@account.get("/consent/requirements", response_model=ConsentRequirements)
+async def read_consent_requirements() -> ConsentRequirements:
+    return await current_consent_requirements()
+
+
 @account.get("/me", response_model=UserMe)
 async def read_me(user: Annotated[User, Depends(get_signed_in_user)]) -> UserMe:
-    return user_me(user)
+    return user_me(user, await current_consent_requirements())
+
+
+@account.post(
+    "/me/consent",
+    response_model=UserMe,
+    responses={409: {"model": ErrorResponse, "description": "consent.version_outdated"}},
+)
+async def submit_consent(body: ConsentRequest, user: Annotated[User, Depends(get_current_user)]) -> UserMe:
+    return await accept_consent(user.id, body)

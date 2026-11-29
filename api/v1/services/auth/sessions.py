@@ -13,16 +13,24 @@ from api.core.auth_crypto import decrypt_email, keyed_hash
 from api.db.database import AsyncSessionLocal
 from api.utils.settings import settings
 from api.v1.models.auth.auth import AuthSession, SpentRefreshToken, User
-from api.v1.schemas.auth.auth import TokenPair, UserMe
+from api.v1.schemas.auth.auth import ConsentRequirements, TokenPair, UserMe
 
 
-def user_me(user: User) -> UserMe:
+def user_me(user: User, requirements: ConsentRequirements) -> UserMe:
     return UserMe.model_validate(
         {
             "id": user.id,
             "email": decrypt_email(user.email_encrypted),
             "status": user.status,
             "role": user.role,
+            "age_confirmed_at": user.age_confirmed_at,
+            "rules_version_accepted": user.rules_version_accepted,
+            "recording_notice_version_accepted": user.recording_notice_version_accepted,
+            "needs_acceptance": not requirements.is_satisfied_by(
+                age_confirmed_at=user.age_confirmed_at,
+                rules_version_accepted=user.rules_version_accepted,
+                recording_notice_version_accepted=user.recording_notice_version_accepted,
+            ),
             "created_at": user.created_at,
         }
     )
