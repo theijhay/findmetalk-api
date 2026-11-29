@@ -366,3 +366,32 @@ async def withdraw_pending_requests_between(user_a: UUID, user_b: UUID) -> list[
         await publish_user_event(row.callee_id, "call.request_withdrawn", ref)
         await publish_user_event(row.caller_id, "call.request_unavailable", ref)
     return [row.id for row in withdrawn]
+
+
+async def withdraw_pending_requests_for_user(user_id: UUID) -> list[UUID]:
+    now = datetime.now(UTC)
+    withdrawn: list[CallRequest] = []
+    async with AsyncSessionLocal.begin() as db:
+        rows = list(
+            (
+                await db.scalars(
+                    select(CallRequest)
+                    .where(
+                        CallRequest.state == "ringing",
+                        or_(CallRequest.caller_id == user_id, CallRequest.callee_id == user_id),
+                    )
+                    .with_for_update()
+                )
+            ).all()
+        )
+        for row in rows:
+            row.state = "expired"
+            row.resolved_at = now
+            withdrawn.append(row)
+
+    for row in withdrawn:
+        await release_request_locks(row)
+        ref = CallRequestRefEventData(request_id=row.id)
+        await publish_user_event(row.callee_id, "call.request_withdrawn", ref)
+        await publish_user_event(row.caller_id, "call.request_unavailable", ref)
+    return [row.id for row in withdrawn]

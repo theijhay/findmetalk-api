@@ -51,6 +51,21 @@ async def user_exists(user_id: UUID) -> bool:
     return found is not None
 
 
+async def set_user_status(
+    session: AsyncSession,
+    user_id: UUID,
+    *,
+    status: Literal["active", "suspended", "banned"],
+) -> str | None:
+    user = await session.get(User, user_id, with_for_update=True)
+    if user is None:
+        return None
+    previous = user.status
+    user.status = status
+    await session.flush()
+    return previous
+
+
 def _token_pair(user_id: UUID, session_id: UUID, refresh: str, now: datetime) -> TokenPair:
     secret = settings.JWT_SECRET
     if secret is None:

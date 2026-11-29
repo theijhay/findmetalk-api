@@ -1,3 +1,4 @@
 from api.v1.models.safety.block import Block
+from api.v1.models.safety.report import Report
 
-__all__ = ["Block"]
+__all__ = ["Block", "Report"]
