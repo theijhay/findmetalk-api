@@ -25,6 +25,12 @@ from api.v1.schemas.calls.calls import (
     CallStartedEventData,
 )
 from api.v1.schemas.calls.requests import CallIncomingEventData, CallRequestRefEventData
+from api.v1.schemas.circles.circles import (
+    CircleEndedEventData,
+    CircleHostChangedEventData,
+    CircleMemberJoinedEventData,
+    CircleMemberLeftEventData,
+)
 from api.v1.schemas.presence.cloud import (
     CloudCountEventData,
     CloudEntryEventData,
@@ -48,6 +54,10 @@ SERVER_EVENTS: dict[str, type[BaseModel]] = {
     "call.request_unavailable": CallRequestRefEventData,
     "call.request_withdrawn": CallRequestRefEventData,
     "call.started": CallStartedEventData,
+    "circle.ended": CircleEndedEventData,
+    "circle.host_changed": CircleHostChangedEventData,
+    "circle.member_joined": CircleMemberJoinedEventData,
+    "circle.member_left": CircleMemberLeftEventData,
     "cloud.count": CloudCountEventData,
     "cloud.entry_added": CloudEntryEventData,
     "cloud.entry_removed": CloudEntryRemovedData,

@@ -234,6 +234,16 @@ async def end_active_calls_between(user_a: UUID, user_b: UUID, *, reason: CallEn
     return call_ids
 
 
+async def is_user_in_active_call(user_id: UUID) -> bool:
+    async with AsyncSessionLocal() as db:
+        found = await db.scalar(
+            select(Call.id)
+            .where(Call.ended_at.is_(None), or_(Call.caller_id == user_id, Call.callee_id == user_id))
+            .limit(1)
+        )
+    return found is not None
+
+
 async def end_all_active_calls_for_user(user_id: UUID, *, reason: CallEndReason) -> list[UUID]:
     async with AsyncSessionLocal() as db:
         call_ids = list(
