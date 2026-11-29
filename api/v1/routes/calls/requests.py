@@ -6,15 +6,16 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Response
 
 from api.core.errors import ErrorResponse
+from api.v1.schemas.calls.calls import CallAcceptResponse, CallResponse
 from api.v1.schemas.calls.requests import (
     CallRequestCreate,
     CallRequestResponse,
     QuickMatchRequest,
 )
 from api.v1.services.auth.dependencies import get_consented_user_id, get_current_user_id
+from api.v1.services.calls.calls import accept_and_start_call, end_call_by_participant, get_call
 from api.v1.services.calls.quick_match import quick_match_call_request
 from api.v1.services.calls.requests import (
-    accept_call_request,
     cancel_call_request,
     create_call_request,
     get_call_request,
@@ -69,7 +70,7 @@ async def read_call_request(
 
 @calls.post(
     "/call-requests/{request_id}/accept",
-    response_model=CallRequestResponse,
+    response_model=CallAcceptResponse,
     responses={
         404: {"model": ErrorResponse, "description": "not_found"},
         409: {"model": ErrorResponse, "description": "call.request_closed"},
@@ -77,8 +78,8 @@ async def read_call_request(
 )
 async def accept_request(
     request_id: UUID, callee_id: Annotated[UUID, Depends(get_current_user_id)]
-) -> CallRequestResponse:
-    return await accept_call_request(request_id, callee_id=callee_id)
+) -> CallAcceptResponse:
+    return await accept_and_start_call(request_id, callee_id=callee_id)
 
 
 @calls.post(
@@ -111,3 +112,23 @@ async def cancel_request(
 ) -> Response:
     await cancel_call_request(request_id, caller_id=caller_id)
     return Response(status_code=204)
+
+
+@calls.get(
+    "/calls/{call_id}",
+    response_model=CallResponse,
+    responses={404: {"model": ErrorResponse, "description": "not_found"}},
+)
+async def read_call(call_id: UUID, viewer_id: Annotated[UUID, Depends(get_current_user_id)]) -> CallResponse:
+    return await get_call(call_id, viewer_id=viewer_id)
+
+
+@calls.post(
+    "/calls/{call_id}/end",
+    response_model=CallResponse,
+    responses={404: {"model": ErrorResponse, "description": "not_found"}},
+)
+async def finish_call(
+    call_id: UUID, participant_id: Annotated[UUID, Depends(get_current_user_id)]
+) -> CallResponse:
+    return await end_call_by_participant(call_id, participant_id=participant_id)

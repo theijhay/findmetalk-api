@@ -1763,7 +1763,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CallRequestResponse"
+                  "$ref": "#/components/schemas/CallAcceptResponse"
                 }
               }
             }
@@ -1953,6 +1953,142 @@
         }
       }
     },
+    "/api/v1/calls/{call_id}": {
+      "get": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Read Call",
+        "operationId": "read_call_api_v1_calls__call_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Call Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calls/{call_id}/end": {
+      "post": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Finish Call",
+        "operationId": "finish_call_api_v1_calls__call_id__end_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Call Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/calls/{call_id}/media-token": {
       "post": {
         "tags": [
@@ -2096,6 +2232,50 @@
         ],
         "title": "AvatarOption"
       },
+      "CallAcceptResponse": {
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/CallRequestResponse"
+          },
+          "call": {
+            "$ref": "#/components/schemas/CallResponse"
+          },
+          "media": {
+            "$ref": "#/components/schemas/MediaToken"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request",
+          "call",
+          "media"
+        ],
+        "title": "CallAcceptResponse"
+      },
+      "CallParticipant": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "avatar_id": {
+            "type": "string",
+            "title": "Avatar Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_name",
+          "avatar_id"
+        ],
+        "title": "CallParticipant"
+      },
       "CallRequestCreate": {
         "properties": {
           "callee_id": {
@@ -2179,6 +2359,57 @@
           "expires_at"
         ],
         "title": "CallRequestResponse"
+      },
+      "CallResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "participants": {
+            "items": {
+              "$ref": "#/components/schemas/CallParticipant"
+            },
+            "type": "array",
+            "title": "Participants"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "request_id",
+          "participants",
+          "started_at",
+          "recorded"
+        ],
+        "title": "CallResponse"
       },
       "CloudEntry": {
         "properties": {

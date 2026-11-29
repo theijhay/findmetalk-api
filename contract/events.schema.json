@@ -3,6 +3,20 @@
   "title": "WebSocketEvents",
   "x-event-schema-version": 1,
   "$defs": {
+    "CallEndedEventData": {
+      "properties": {
+        "call_id": {
+          "format": "uuid",
+          "title": "Call Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id"
+      ],
+      "title": "CallEndedEventData",
+      "type": "object"
+    },
     "CallIncomingEventData": {
       "properties": {
         "request_id": {
@@ -27,6 +41,50 @@
       "title": "CallIncomingEventData",
       "type": "object"
     },
+    "CallParticipant": {
+      "properties": {
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "avatar_id": {
+          "title": "Avatar Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id",
+        "display_name",
+        "avatar_id"
+      ],
+      "title": "CallParticipant",
+      "type": "object"
+    },
+    "CallParticipantEventData": {
+      "properties": {
+        "call_id": {
+          "format": "uuid",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "user_id"
+      ],
+      "title": "CallParticipantEventData",
+      "type": "object"
+    },
     "CallRequestRefEventData": {
       "properties": {
         "request_id": {
@@ -39,6 +97,74 @@
         "request_id"
       ],
       "title": "CallRequestRefEventData",
+      "type": "object"
+    },
+    "CallResponse": {
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/$defs/CallParticipant"
+          },
+          "title": "Participants",
+          "type": "array"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended At"
+        },
+        "recorded": {
+          "title": "Recorded",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "participants",
+        "started_at",
+        "recorded"
+      ],
+      "title": "CallResponse",
+      "type": "object"
+    },
+    "CallStartedEventData": {
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/CallResponse"
+        },
+        "media": {
+          "$ref": "#/$defs/MediaToken"
+        }
+      },
+      "required": [
+        "call",
+        "media"
+      ],
+      "title": "CallStartedEventData",
       "type": "object"
     },
     "CloudCountEventData": {
@@ -224,6 +350,35 @@
     "CloudUnsubscribeData": {
       "properties": {},
       "title": "CloudUnsubscribeData",
+      "type": "object"
+    },
+    "MediaToken": {
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "token": {
+          "title": "Token",
+          "type": "string"
+        },
+        "room": {
+          "title": "Room",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "token",
+        "room",
+        "expires_at"
+      ],
+      "title": "MediaToken",
       "type": "object"
     },
     "PresenceHeartbeatData": {
@@ -436,6 +591,27 @@
           ],
           "properties": {
             "event": {
+              "const": "call.ended"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CallEndedEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
               "const": "call.incoming"
             },
             "v": {
@@ -443,6 +619,48 @@
             },
             "data": {
               "$ref": "#/$defs/CallIncomingEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "call.participant_reconnected"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CallParticipantEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "call.participant_reconnecting"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CallParticipantEventData"
             }
           },
           "additionalProperties": false,
@@ -506,6 +724,27 @@
             },
             "data": {
               "$ref": "#/$defs/CallRequestRefEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "call.started"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CallStartedEventData"
             }
           },
           "additionalProperties": false,

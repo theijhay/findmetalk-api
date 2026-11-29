@@ -1,3 +1,12 @@
+from api.v1.schemas.calls.calls import (
+    CallAcceptResponse,
+    CallEndedEventData,
+    CallEndReason,
+    CallParticipant,
+    CallParticipantEventData,
+    CallResponse,
+    CallStartedEventData,
+)
 from api.v1.schemas.calls.requests import (
     CallIncomingEventData,
     CallRequestCreate,
@@ -12,7 +21,12 @@ from api.v1.schemas.calls.requests import (
 )
 
 __all__ = [
+    "CallAcceptResponse",
+    "CallEndReason",
+    "CallEndedEventData",
     "CallIncomingEventData",
+    "CallParticipant",
+    "CallParticipantEventData",
     "CallRequestCreate",
     "CallRequestCreateSource",
     "CallRequestInternalState",
@@ -20,6 +34,8 @@ __all__ = [
     "CallRequestRefEventData",
     "CallRequestResponse",
     "CallRequestSource",
+    "CallResponse",
+    "CallStartedEventData",
     "QuickMatchFilters",
     "QuickMatchRequest",
 ]
