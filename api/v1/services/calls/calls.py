@@ -25,7 +25,11 @@ from api.v1.schemas.calls.calls import (
 )
 from api.v1.schemas.safety.blocks import BlockSource
 from api.v1.services.admin.config import get_config
-from api.v1.services.calls.requests import accept_call_request, withdraw_pending_requests_between
+from api.v1.services.calls.requests import (
+    accept_call_request,
+    withdraw_pending_requests_between,
+    withdraw_pending_requests_for_user,
+)
 from api.v1.services.media_tokens.livekit import (
     get_media_provider,
     register_call_room_resolver,
@@ -35,6 +39,7 @@ from api.v1.services.presence.realtime import publish_user_event
 from api.v1.services.presence.store import set_presence_activity
 from api.v1.services.profiles.profile import get_profile_cards_by_ids
 from api.v1.services.safety.blocks import register_block_created_listener
+from api.v1.services.safety.suspension import register_user_suspended_listener
 
 logger = logging.getLogger(__name__)
 CallEndedListener = Callable[[Call], Awaitable[None]]
@@ -323,6 +328,12 @@ async def _on_block_created(blocker_id: UUID, blocked_id: UUID, source: BlockSou
     await end_active_calls_between(blocker_id, blocked_id, reason=reason)
 
 
+async def _on_user_suspended(user_id: UUID, _moderation_action_id: UUID | None) -> None:
+    await withdraw_pending_requests_for_user(user_id)
+    await end_all_active_calls_for_user(user_id, reason="admin")
+
+
 register_call_room_resolver(_resolve_call_room)
 register_livekit_webhook_handler(_handle_livekit_webhook)
 register_block_created_listener(_on_block_created)
+register_user_suspended_listener(_on_user_suspended)
