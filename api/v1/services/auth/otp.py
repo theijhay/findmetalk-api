@@ -23,6 +23,7 @@ from api.v1.services.auth.email import EmailSender
 from api.v1.services.auth.invites import claim_invite
 from api.v1.services.auth.rate_limits import reserve_send, reserve_verification
 from api.v1.services.auth.sessions import issue_session, user_me
+from api.v1.services.profiles.profile import has_profile
 
 
 def _code_hash(identity: UUID, email_hash: bytes, code: str) -> bytes:
@@ -127,8 +128,11 @@ async def verify_code(
                     if claimed_invite is not None:
                         claimed_invite.used_by = user.id
                 tokens = await issue_session(session, user)
+                user_has_profile = False if is_new else await has_profile(user.id, session=session)
                 result = VerifyResponse(
-                    **tokens.model_dump(), is_new_user=is_new, user=user_me(user, requirements)
+                    **tokens.model_dump(),
+                    is_new_user=is_new,
+                    user=user_me(user, requirements, has_profile=user_has_profile),
                 )
     # Failed attempts must commit before the neutral error is raised.
     if result is None:

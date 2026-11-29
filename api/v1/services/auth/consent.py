@@ -11,6 +11,7 @@ from api.v1.schemas.admin.config import ConfigKey
 from api.v1.schemas.auth.auth import MINIMUM_AGE, ConsentRequest, ConsentRequirements, UserMe
 from api.v1.services.admin.config import get_config
 from api.v1.services.auth.sessions import user_me
+from api.v1.services.profiles.profile import has_profile
 
 
 async def current_consent_requirements() -> ConsentRequirements:
@@ -44,4 +45,4 @@ async def accept_consent(user_id: UUID, body: ConsentRequest) -> UserMe:
         user.rules_version_accepted = requirements.rules_version
         user.recording_notice_version_accepted = requirements.recording_notice_version
 
-    return user_me(user, requirements)
+    return user_me(user, requirements, has_profile=await has_profile(user.id))

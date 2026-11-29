@@ -7,6 +7,7 @@ from api.v1.models.admin.audit import AuditLog
 from api.v1.models.admin.config import ConfigEntry
 from api.v1.models.auth.auth import AuthSession, EmailCode, SignupInvite, SpentRefreshToken, User
 from api.v1.models.base_model import BaseTableModel
+from api.v1.models.profiles.profile import Profile
 
 __all__ = [
     "AuditLog",
@@ -14,6 +15,7 @@ __all__ = [
     "BaseTableModel",
     "ConfigEntry",
     "EmailCode",
+    "Profile",
     "SignupInvite",
     "SpentRefreshToken",
     "User",

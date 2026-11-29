@@ -29,6 +29,7 @@ from api.v1.services.auth.email import EmailSender, get_email_sender
 from api.v1.services.auth.invites import create_invite, delete_invite, list_invites
 from api.v1.services.auth.otp import request_code, verify_code
 from api.v1.services.auth.sessions import revoke_sessions, rotate_refresh_token, user_me
+from api.v1.services.profiles.profile import has_profile
 
 auth = APIRouter(prefix="/auth", tags=["Auth"])
 account = APIRouter(tags=["Auth"])
@@ -95,7 +96,7 @@ async def read_consent_requirements() -> ConsentRequirements:
 
 @account.get("/me", response_model=UserMe)
 async def read_me(user: Annotated[User, Depends(get_signed_in_user)]) -> UserMe:
-    return user_me(user, await current_consent_requirements())
+    return user_me(user, await current_consent_requirements(), has_profile=await has_profile(user.id))
 
 
 @account.post(

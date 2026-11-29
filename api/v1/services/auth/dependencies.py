@@ -42,3 +42,11 @@ async def get_consented_user(user: Annotated[User, Depends(get_current_user)]) -
     ):
         raise HTTPException(403, detail="consent.required")
     return user
+
+
+async def get_current_user_id(user: Annotated[User, Depends(get_current_user)]) -> UUID:
+    return user.id
+
+
+async def get_consented_user_id(user: Annotated[User, Depends(get_consented_user)]) -> UUID:
+    return user.id
