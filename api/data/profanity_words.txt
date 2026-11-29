@@ -1,0 +1,27 @@
+# Maintained list of blocked profanity and abusive terms (FR-PROF-1, SAFE-7).
+# One lowercase word per line. Blank lines and comments starting with '#' are ignored.
+# Edit this file to update blocked terms without code changes.
+
+asshole
+bastard
+bitch
+bullshit
+cocksucker
+cunt
+dickhead
+dumbass
+fucker
+fucking
+fuck
+jackass
+motherfucker
+nigger
+nigga
+prick
+pussy
+retard
+shit
+shithead
+slut
+twat
+whore
