@@ -3,6 +3,44 @@
   "title": "WebSocketEvents",
   "x-event-schema-version": 1,
   "$defs": {
+    "CallIncomingEventData": {
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "caller": {
+          "$ref": "#/$defs/ProfileCard"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "caller",
+        "expires_at"
+      ],
+      "title": "CallIncomingEventData",
+      "type": "object"
+    },
+    "CallRequestRefEventData": {
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id"
+      ],
+      "title": "CallRequestRefEventData",
+      "type": "object"
+    },
     "CloudCountEventData": {
       "properties": {
         "open_count": {
@@ -237,6 +275,97 @@
       "title": "PresenceTakenOverData",
       "type": "object"
     },
+    "ProfileCard": {
+      "properties": {
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "avatar_id": {
+          "title": "Avatar Id",
+          "type": "string"
+        },
+        "photo_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Photo Url"
+        },
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Languages",
+          "type": "array"
+        },
+        "interests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Interests",
+          "type": "array"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "enum": [
+                "want_to_talk",
+                "happy_to_listen"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Country"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PresenceStatusSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "user_id",
+        "display_name",
+        "avatar_id",
+        "languages",
+        "interests"
+      ],
+      "title": "ProfileCard",
+      "type": "object"
+    },
     "WsAuthData": {
       "properties": {
         "ticket": {
@@ -298,6 +427,90 @@
   "properties": {
     "server_to_client": {
       "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "call.incoming"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CallIncomingEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "call.request_accepted"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CallRequestRefEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "call.request_unavailable"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CallRequestRefEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "call.request_withdrawn"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CallRequestRefEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
         {
           "type": "object",
           "required": [

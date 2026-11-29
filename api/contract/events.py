@@ -19,6 +19,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from api.v1.schemas.calls.requests import CallIncomingEventData, CallRequestRefEventData
 from api.v1.schemas.presence.cloud import (
     CloudCountEventData,
     CloudEntryEventData,
@@ -32,6 +33,10 @@ from api.v1.schemas.presence.ws import WsAuthData, WsErrorData, WsSessionReadyDa
 EVENT_SCHEMA_VERSION = 1
 
 SERVER_EVENTS: dict[str, type[BaseModel]] = {
+    "call.incoming": CallIncomingEventData,
+    "call.request_accepted": CallRequestRefEventData,
+    "call.request_unavailable": CallRequestRefEventData,
+    "call.request_withdrawn": CallRequestRefEventData,
     "cloud.count": CloudCountEventData,
     "cloud.entry_added": CloudEntryEventData,
     "cloud.entry_removed": CloudEntryRemovedData,

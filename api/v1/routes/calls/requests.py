@@ -1,0 +1,91 @@
+"""Call request endpoints (FR-CALL-1 to FR-CALL-4, TR-2, TR-3)."""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Response
+
+from api.core.errors import ErrorResponse
+from api.v1.schemas.calls.requests import CallRequestCreate, CallRequestResponse
+from api.v1.services.auth.dependencies import get_consented_user_id, get_current_user_id
+from api.v1.services.calls.requests import (
+    accept_call_request,
+    cancel_call_request,
+    create_call_request,
+    get_call_request,
+    skip_call_request,
+)
+
+calls = APIRouter(tags=["Calls"])
+
+
+@calls.post(
+    "/call-requests",
+    status_code=201,
+    response_model=CallRequestResponse,
+    responses={
+        403: {"model": ErrorResponse, "description": "consent.required or call.caller_not_open"},
+        409: {"model": ErrorResponse, "description": "call.unavailable or call.already_active"},
+    },
+)
+async def send_call_request(
+    body: CallRequestCreate, caller_id: Annotated[UUID, Depends(get_consented_user_id)]
+) -> CallRequestResponse:
+    return await create_call_request(caller_id, body.callee_id, source=body.source)
+
+
+@calls.get(
+    "/call-requests/{request_id}",
+    response_model=CallRequestResponse,
+    responses={404: {"model": ErrorResponse, "description": "not_found"}},
+)
+async def read_call_request(
+    request_id: UUID, viewer_id: Annotated[UUID, Depends(get_current_user_id)]
+) -> CallRequestResponse:
+    return await get_call_request(request_id, viewer_id=viewer_id)
+
+
+@calls.post(
+    "/call-requests/{request_id}/accept",
+    response_model=CallRequestResponse,
+    responses={
+        404: {"model": ErrorResponse, "description": "not_found"},
+        409: {"model": ErrorResponse, "description": "call.request_closed"},
+    },
+)
+async def accept_request(
+    request_id: UUID, callee_id: Annotated[UUID, Depends(get_current_user_id)]
+) -> CallRequestResponse:
+    return await accept_call_request(request_id, callee_id=callee_id)
+
+
+@calls.post(
+    "/call-requests/{request_id}/skip",
+    status_code=204,
+    response_model=None,
+    responses={
+        404: {"model": ErrorResponse, "description": "not_found"},
+        409: {"model": ErrorResponse, "description": "call.request_closed"},
+    },
+)
+async def skip_request(
+    request_id: UUID, callee_id: Annotated[UUID, Depends(get_current_user_id)]
+) -> Response:
+    await skip_call_request(request_id, callee_id=callee_id)
+    return Response(status_code=204)
+
+
+@calls.post(
+    "/call-requests/{request_id}/cancel",
+    status_code=204,
+    response_model=None,
+    responses={
+        404: {"model": ErrorResponse, "description": "not_found"},
+        409: {"model": ErrorResponse, "description": "call.request_closed"},
+    },
+)
+async def cancel_request(
+    request_id: UUID, caller_id: Annotated[UUID, Depends(get_current_user_id)]
+) -> Response:
+    await cancel_call_request(request_id, caller_id=caller_id)
+    return Response(status_code=204)
