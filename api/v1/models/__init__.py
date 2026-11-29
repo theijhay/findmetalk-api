@@ -9,6 +9,7 @@ from api.v1.models.auth.auth import AuthSession, EmailCode, SignupInvite, SpentR
 from api.v1.models.base_model import BaseTableModel
 from api.v1.models.calls.call import Call
 from api.v1.models.calls.call_request import CallRequest
+from api.v1.models.calls.feedback import CallFeedback
 from api.v1.models.calls.recent import Recent
 from api.v1.models.profiles.profile import Profile
 from api.v1.models.profiles.settings import UserPrivacySettings
@@ -22,6 +23,7 @@ __all__ = [
     "BaseTableModel",
     "Block",
     "Call",
+    "CallFeedback",
     "CallRequest",
     "ConfigEntry",
     "EmailCode",

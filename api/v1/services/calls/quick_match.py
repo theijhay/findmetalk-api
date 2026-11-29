@@ -9,6 +9,7 @@ from api.core.errors import raise_validation_error
 from api.core.redis_client import redis_client
 from api.v1.schemas.calls.requests import CallRequestResponse, QuickMatchFilters
 from api.v1.schemas.profiles.profile import ProfileCard, ProfileMe
+from api.v1.services.calls.feedback import trust_scores as fetch_trust_scores
 from api.v1.services.calls.guardrails import has_pair_cooldown, is_burst_exceeded
 from api.v1.services.calls.requests import callee_lock_key, caller_lock_key, create_call_request
 from api.v1.services.presence.store import list_live_open_user_ids, read_presence_record
@@ -18,8 +19,8 @@ from api.v1.services.safety.blocks import get_blocked_user_ids
 
 
 async def get_trust_scores(user_ids: list[UUID]) -> dict[UUID, float]:
-    """Hook for #31 post-call feedback trust signals."""
-    return {uid: 0.0 for uid in user_ids}
+    """Read internal trust signals (SAFE-5) for quick-match ranking."""
+    return await fetch_trust_scores(user_ids)
 
 
 def rank_quick_match_candidates(

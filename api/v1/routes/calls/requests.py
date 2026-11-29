@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Response
 
 from api.core.errors import ErrorResponse
 from api.v1.schemas.calls.calls import CallAcceptResponse, CallResponse
+from api.v1.schemas.calls.feedback import CallFeedbackRequest
 from api.v1.schemas.calls.requests import (
     CallRequestCreate,
     CallRequestResponse,
@@ -14,6 +15,7 @@ from api.v1.schemas.calls.requests import (
 )
 from api.v1.services.auth.dependencies import get_consented_user_id, get_current_user_id
 from api.v1.services.calls.calls import accept_and_start_call, end_call_by_participant, get_call
+from api.v1.services.calls.feedback import submit_call_feedback
 from api.v1.services.calls.quick_match import quick_match_call_request
 from api.v1.services.calls.requests import (
     cancel_call_request,
@@ -132,3 +134,21 @@ async def finish_call(
     call_id: UUID, participant_id: Annotated[UUID, Depends(get_current_user_id)]
 ) -> CallResponse:
     return await end_call_by_participant(call_id, participant_id=participant_id)
+
+
+@calls.put(
+    "/calls/{call_id}/feedback",
+    status_code=204,
+    response_model=None,
+    responses={
+        404: {"model": ErrorResponse, "description": "not_found"},
+        422: {"model": ErrorResponse, "description": "validation_failed"},
+    },
+)
+async def rate_call(
+    call_id: UUID,
+    body: CallFeedbackRequest,
+    participant_id: Annotated[UUID, Depends(get_current_user_id)],
+) -> Response:
+    await submit_call_feedback(call_id, from_user_id=participant_id, rating=body.rating)
+    return Response(status_code=204)

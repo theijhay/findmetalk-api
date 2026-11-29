@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
+from sqlalchemy import func, select
 
 from api.core.actor import SYSTEM, Actor
 from api.core.errors import raise_validation_error
@@ -136,3 +137,26 @@ async def create_report(reporter_id: UUID, body: ReportCreateRequest) -> ReportC
         await listener(report)
 
     return ReportCreateResponse(id=report.id, created_at=report.created_at)
+
+
+async def count_reports_received(user_id: UUID) -> int:
+    async with AsyncSessionLocal() as db:
+        total = await db.scalar(select(func.count(Report.id)).where(Report.reported_user_id == user_id))
+    return int(total or 0)
+
+
+async def count_reports_received_bulk(user_ids: list[UUID]) -> dict[UUID, int]:
+    if not user_ids:
+        return {}
+    async with AsyncSessionLocal() as db:
+        rows = (
+            await db.execute(
+                select(Report.reported_user_id, func.count(Report.id))
+                .where(Report.reported_user_id.in_(user_ids))
+                .group_by(Report.reported_user_id)
+            )
+        ).all()
+    counts = {uid: 0 for uid in user_ids}
+    for reported_user_id, count in rows:
+        counts[reported_user_id] = int(count)
+    return counts

@@ -6,8 +6,10 @@ from uuid import UUID, uuid4
 from api.core.redis_client import redis_client
 from api.v1.schemas.admin.config import ConfigKey
 from api.v1.services.admin.config import get_config
+from api.v1.services.calls.feedback import trust_score
 
 _WINDOW_MS = 3600 * 1000
+_LOW_TRUST_THRESHOLD = 0.5
 
 _BURST_LUA = """
 local key = KEYS[1]
@@ -55,8 +57,18 @@ async def has_pair_cooldown(caller_id: UUID, callee_id: UUID) -> bool:
     return bool(await redis_client.exists(cooldown_key(caller_id, callee_id)))
 
 
+async def effective_burst_limit(caller_id: UUID) -> int:
+    """Invisibly tighten hourly call-request burst limit for low-trust callers (SAFE-5, SAFE-6)."""
+    base_limit = await request_burst_per_hour()
+    score = await trust_score(caller_id)
+    if score >= _LOW_TRUST_THRESHOLD:
+        return base_limit
+    factor = max(0.25, score)
+    return max(1, int(base_limit * factor))
+
+
 async def is_burst_exceeded(caller_id: UUID) -> bool:
-    limit = await request_burst_per_hour()
+    limit = await effective_burst_limit(caller_id)
     now_ms = int(time.time() * 1000)
     key = burst_key(caller_id)
     pipe = redis_client.pipeline()
@@ -70,7 +82,7 @@ async def check_and_record_call_request_guardrails(caller_id: UUID, callee_id: U
     """Return True if request is permitted by both cooldown and hourly burst guardrails."""
     if await has_pair_cooldown(caller_id, callee_id):
         return False
-    limit = await request_burst_per_hour()
+    limit = await effective_burst_limit(caller_id)
     now_ms = int(time.time() * 1000)
     allowed = await redis_client.eval(
         _BURST_LUA,
