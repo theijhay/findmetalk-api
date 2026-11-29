@@ -1,13 +1,15 @@
-"""Email OTP and session issuance contract (FR-AUTH-1, FR-AUTH-4)."""
+"""Email OTP, consent and session issuance contract (FR-AUTH-1, FR-AUTH-2, FR-AUTH-4)."""
 
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StrictStr, field_validator
+from pydantic import BaseModel, Field, StrictBool, StrictStr, field_validator
 from pydantic_core import PydanticCustomError
 
 from api.core.auth_crypto import canonical_email
+
+MINIMUM_AGE = 18
 
 
 class CodeRequest(BaseModel):
@@ -58,3 +60,35 @@ class TokenPair(BaseModel):
 class VerifyResponse(TokenPair):
     is_new_user: bool
     user: UserMe
+
+
+class ConsentRequirements(BaseModel):
+    minimum_age: int = MINIMUM_AGE
+    rules_version: str
+    recording_notice_version: str
+
+    def is_satisfied_by(
+        self,
+        *,
+        age_confirmed_at: datetime | None,
+        rules_version_accepted: str | None,
+        recording_notice_version_accepted: str | None,
+    ) -> bool:
+        return (
+            age_confirmed_at is not None
+            and rules_version_accepted == self.rules_version
+            and recording_notice_version_accepted == self.recording_notice_version
+        )
+
+
+class ConsentRequest(BaseModel):
+    age_confirmed: StrictBool
+    rules_version: Annotated[StrictStr, Field(min_length=1, max_length=64)]
+    recording_notice_version: Annotated[StrictStr, Field(min_length=1, max_length=64)]
+
+    @field_validator("age_confirmed")
+    @classmethod
+    def require_age_confirmation(cls, value: bool) -> bool:
+        if value is not True:
+            raise PydanticCustomError("consent.age_required", "consent.age_required")
+        return value
