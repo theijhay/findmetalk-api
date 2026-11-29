@@ -20,6 +20,7 @@ from api.v1.schemas.auth.auth import CodeResponse, VerifyResponse
 from api.v1.services.auth.consent import current_consent_requirements
 from api.v1.services.auth.disposable_email import is_disposable_email
 from api.v1.services.auth.email import EmailSender
+from api.v1.services.auth.invites import claim_invite
 from api.v1.services.auth.rate_limits import reserve_send, reserve_verification
 from api.v1.services.auth.sessions import issue_session, user_me
 
@@ -82,7 +83,9 @@ async def request_code(email: str, client_ip: str, sender: EmailSender) -> CodeR
     )
 
 
-async def verify_code(email: str, code: str, client_ip: str) -> VerifyResponse:
+async def verify_code(
+    email: str, code: str, client_ip: str, *, invite_code: str | None = None
+) -> VerifyResponse:
     email = canonical_email(email)
     email_hash = keyed_hash("email", email.encode())
     retry_after = await reserve_verification(email_hash, client_ip)
@@ -104,9 +107,14 @@ async def verify_code(email: str, code: str, client_ip: str) -> VerifyResponse:
                 if challenge.attempts >= settings.OTP_MAX_ATTEMPTS:
                     challenge.consumed_at = now
             else:
-                challenge.consumed_at = now
                 user = await session.scalar(select(User).where(User.email_hash == email_hash))
                 is_new = user is None
+                claimed_invite = None
+                if is_new and settings.SIGNUP_MODE == "invite_only":
+                    claimed_invite = await claim_invite(session, invite_code, now=now)
+                    if claimed_invite is None:
+                        raise HTTPException(403, detail="auth.invite_required")
+                challenge.consumed_at = now
                 if user is None:
                     flags = (
                         ["disposable_email"]
@@ -116,6 +124,8 @@ async def verify_code(email: str, code: str, client_ip: str) -> VerifyResponse:
                     user = User(email_encrypted=encrypt_email(email), email_hash=email_hash, flags=flags)
                     session.add(user)
                     await session.flush()
+                    if claimed_invite is not None:
+                        claimed_invite.used_by = user.id
                 tokens = await issue_session(session, user)
                 result = VerifyResponse(
                     **tokens.model_dump(), is_new_user=is_new, user=user_me(user, requirements)

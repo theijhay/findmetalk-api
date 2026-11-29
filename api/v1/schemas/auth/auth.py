@@ -26,6 +26,7 @@ class CodeRequest(BaseModel):
 
 class VerifyRequest(CodeRequest):
     code: Annotated[StrictStr, Field(min_length=6, max_length=6, pattern=r"^[0-9]{6}$")]
+    invite_code: StrictStr | None = None
 
 
 class CodeResponse(BaseModel):
@@ -92,3 +93,24 @@ class ConsentRequest(BaseModel):
         if value is not True:
             raise PydanticCustomError("consent.age_required", "consent.age_required")
         return value
+
+
+class SignupModeResponse(BaseModel):
+    signup_mode: Literal["open", "invite_only"]
+
+
+class InviteSummary(BaseModel):
+    id: UUID
+    state: Literal["unused", "used"]
+    created_at: datetime
+    used_at: datetime | None = None
+
+
+class InviteCreated(InviteSummary):
+    code: str
+    link: str
+
+
+class InviteListResponse(BaseModel):
+    items: list[InviteSummary]
+    next_cursor: str | None = None

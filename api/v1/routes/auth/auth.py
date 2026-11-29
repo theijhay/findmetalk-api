@@ -3,17 +3,21 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from api.core.client_ip import get_client_ip
 from api.core.errors import ErrorResponse
+from api.utils.settings import settings
 from api.v1.models.auth.auth import User
 from api.v1.schemas.auth.auth import (
     CodeRequest,
     CodeResponse,
     ConsentRequest,
     ConsentRequirements,
+    InviteCreated,
+    InviteListResponse,
     RefreshRequest,
+    SignupModeResponse,
     TokenPair,
     UserMe,
     VerifyRequest,
@@ -22,11 +26,17 @@ from api.v1.schemas.auth.auth import (
 from api.v1.services.auth.consent import accept_consent, current_consent_requirements
 from api.v1.services.auth.dependencies import bearer_identity, get_current_user, get_signed_in_user
 from api.v1.services.auth.email import EmailSender, get_email_sender
+from api.v1.services.auth.invites import create_invite, delete_invite, list_invites
 from api.v1.services.auth.otp import request_code, verify_code
 from api.v1.services.auth.sessions import revoke_sessions, rotate_refresh_token, user_me
 
 auth = APIRouter(prefix="/auth", tags=["Auth"])
 account = APIRouter(tags=["Auth"])
+
+
+@auth.get("/signup-mode", response_model=SignupModeResponse)
+async def read_signup_mode() -> SignupModeResponse:
+    return SignupModeResponse(signup_mode=settings.SIGNUP_MODE)
 
 
 @auth.post(
@@ -46,11 +56,12 @@ async def send_code(
     response_model=VerifyResponse,
     responses={
         400: {"model": ErrorResponse, "description": "auth.code_invalid"},
+        403: {"model": ErrorResponse, "description": "auth.invite_required"},
         429: {"model": ErrorResponse, "description": "too_many_requests"},
     },
 )
 async def check_code(body: VerifyRequest, request: Request) -> VerifyResponse:
-    return await verify_code(body.email, body.code, get_client_ip(request))
+    return await verify_code(body.email, body.code, get_client_ip(request), invite_code=body.invite_code)
 
 
 @auth.post(
@@ -94,3 +105,28 @@ async def read_me(user: Annotated[User, Depends(get_signed_in_user)]) -> UserMe:
 )
 async def submit_consent(body: ConsentRequest, user: Annotated[User, Depends(get_current_user)]) -> UserMe:
     return await accept_consent(user.id, body)
+
+
+@account.post("/invites", status_code=201, response_model=InviteCreated)
+async def issue_invite(user: Annotated[User, Depends(get_current_user)]) -> InviteCreated:
+    return await create_invite(user.id)
+
+
+@account.get("/invites", response_model=InviteListResponse)
+async def read_invites(
+    user: Annotated[User, Depends(get_current_user)],
+    cursor: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> InviteListResponse:
+    return await list_invites(user.id, cursor=cursor, limit=limit)
+
+
+@account.delete(
+    "/invites/{invite_id}",
+    status_code=204,
+    response_model=None,
+    responses={404: {"model": ErrorResponse, "description": "not_found"}},
+)
+async def remove_invite(invite_id: UUID, user: Annotated[User, Depends(get_current_user)]) -> Response:
+    await delete_invite(user.id, invite_id)
+    return Response(status_code=204)
