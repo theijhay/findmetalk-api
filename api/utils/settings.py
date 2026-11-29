@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     # Comma-separated browser origins allowed to call the API (web and admin).
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
+    WEB_APP_URL: str = "http://localhost:3000"
 
     # Database. Postgres is the source of truth for everything durable (TR-1).
     DB_URL: str
@@ -42,6 +43,7 @@ class Settings(BaseSettings):
     JWT_SECRET: SecretStr | None = None
     TRUSTED_PROXY_SECRET: SecretStr | None = None
     EMAIL_PROVIDER: Literal["console"] = "console"
+    SIGNUP_MODE: Literal["open", "invite_only"] = "open"
     DISPOSABLE_EMAIL_MODE: Literal["block", "flag"] = "block"
     DISPOSABLE_EMAIL_DOMAINS_PATH: str = "api/data/disposable_domains.txt"
     OTP_TTL_SECONDS: int = Field(default=600, ge=1)
