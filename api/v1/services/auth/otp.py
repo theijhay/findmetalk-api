@@ -12,11 +12,13 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.auth_crypto import canonical_email, encrypt_email, keyed_hash
+from api.core.errors import raise_validation_error
 from api.db.database import AsyncSessionLocal
 from api.utils.settings import settings
 from api.v1.models.auth.auth import EmailCode, User
 from api.v1.schemas.auth.auth import CodeResponse, VerifyResponse
 from api.v1.services.auth.consent import current_consent_requirements
+from api.v1.services.auth.disposable_email import is_disposable_email
 from api.v1.services.auth.email import EmailSender
 from api.v1.services.auth.rate_limits import reserve_send, reserve_verification
 from api.v1.services.auth.sessions import issue_session, user_me
@@ -35,6 +37,8 @@ async def _lock_email(session: AsyncSession, email_hash: bytes) -> datetime:
 
 async def request_code(email: str, client_ip: str, sender: EmailSender) -> CodeResponse:
     email = canonical_email(email)
+    if settings.DISPOSABLE_EMAIL_MODE == "block" and is_disposable_email(email):
+        raise_validation_error([("email", "auth.email_not_allowed")])
     email_hash = keyed_hash("email", email.encode())
     async with AsyncSessionLocal.begin() as session:
         now = await _lock_email(session, email_hash)
@@ -104,7 +108,12 @@ async def verify_code(email: str, code: str, client_ip: str) -> VerifyResponse:
                 user = await session.scalar(select(User).where(User.email_hash == email_hash))
                 is_new = user is None
                 if user is None:
-                    user = User(email_encrypted=encrypt_email(email), email_hash=email_hash)
+                    flags = (
+                        ["disposable_email"]
+                        if settings.DISPOSABLE_EMAIL_MODE == "flag" and is_disposable_email(email)
+                        else []
+                    )
+                    user = User(email_encrypted=encrypt_email(email), email_hash=email_hash, flags=flags)
                     session.add(user)
                     await session.flush()
                 tokens = await issue_session(session, user)
