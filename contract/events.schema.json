@@ -181,6 +181,122 @@
       "title": "CallStartedEventData",
       "type": "object"
     },
+    "CircleEndedEventData": {
+      "properties": {
+        "circle_id": {
+          "format": "uuid",
+          "title": "Circle Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "circle_id"
+      ],
+      "title": "CircleEndedEventData",
+      "type": "object"
+    },
+    "CircleHostChangedEventData": {
+      "properties": {
+        "circle_id": {
+          "format": "uuid",
+          "title": "Circle Id",
+          "type": "string"
+        },
+        "host_id": {
+          "format": "uuid",
+          "title": "Host Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "circle_id",
+        "host_id"
+      ],
+      "title": "CircleHostChangedEventData",
+      "type": "object"
+    },
+    "CircleMemberJoinedEventData": {
+      "properties": {
+        "circle_id": {
+          "format": "uuid",
+          "title": "Circle Id",
+          "type": "string"
+        },
+        "member": {
+          "$ref": "#/$defs/CircleMemberResponse"
+        }
+      },
+      "required": [
+        "circle_id",
+        "member"
+      ],
+      "title": "CircleMemberJoinedEventData",
+      "type": "object"
+    },
+    "CircleMemberLeftEventData": {
+      "properties": {
+        "circle_id": {
+          "format": "uuid",
+          "title": "Circle Id",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "circle_id",
+        "user_id"
+      ],
+      "title": "CircleMemberLeftEventData",
+      "type": "object"
+    },
+    "CircleMemberResponse": {
+      "properties": {
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "avatar_id": {
+          "title": "Avatar Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "host",
+            "member"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "joined_at": {
+          "format": "date-time",
+          "title": "Joined At",
+          "type": "string"
+        },
+        "muted": {
+          "title": "Muted",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "user_id",
+        "display_name",
+        "avatar_id",
+        "role",
+        "joined_at",
+        "muted"
+      ],
+      "title": "CircleMemberResponse",
+      "type": "object"
+    },
     "CloudCountEventData": {
       "properties": {
         "open_count": {
@@ -780,6 +896,90 @@
             },
             "data": {
               "$ref": "#/$defs/CallStartedEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "circle.ended"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CircleEndedEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "circle.host_changed"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CircleHostChangedEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "circle.member_joined"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CircleMemberJoinedEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "circle.member_left"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CircleMemberLeftEventData"
             }
           },
           "additionalProperties": false,
