@@ -1582,6 +1582,89 @@
         ]
       }
     },
+    "/api/v1/call-requests/quick-match": {
+      "post": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Quick Match Request",
+        "operationId": "quick_match_request_api_v1_call_requests_quick_match_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/QuickMatchRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallRequestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "consent.required or call.caller_not_open",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "call.no_one_available or call.already_active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/call-requests/{request_id}": {
       "get": {
         "tags": [
@@ -2955,6 +3038,43 @@
           "languages"
         ],
         "title": "ProfileUpsertRequest"
+      },
+      "QuickMatchFilters": {
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          }
+        },
+        "type": "object",
+        "title": "QuickMatchFilters"
+      },
+      "QuickMatchRequest": {
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/QuickMatchFilters"
+          }
+        },
+        "type": "object",
+        "title": "QuickMatchRequest"
       },
       "ReadinessResponse": {
         "properties": {

@@ -2,8 +2,17 @@
 
 import asyncio
 import sys
+from collections.abc import AsyncIterator
 
 import pytest
+
+from api.v1.services.calls.requests import cancel_all_expiry_tasks
+
+
+@pytest.fixture(autouse=True)
+async def _cleanup_call_expiry_tasks() -> AsyncIterator[None]:
+    yield
+    await cancel_all_expiry_tasks()
 
 
 @pytest.fixture(scope="session")

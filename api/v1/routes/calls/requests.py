@@ -6,8 +6,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Response
 
 from api.core.errors import ErrorResponse
-from api.v1.schemas.calls.requests import CallRequestCreate, CallRequestResponse
+from api.v1.schemas.calls.requests import (
+    CallRequestCreate,
+    CallRequestResponse,
+    QuickMatchRequest,
+)
 from api.v1.services.auth.dependencies import get_consented_user_id, get_current_user_id
+from api.v1.services.calls.quick_match import quick_match_call_request
 from api.v1.services.calls.requests import (
     accept_call_request,
     cancel_call_request,
@@ -32,6 +37,23 @@ async def send_call_request(
     body: CallRequestCreate, caller_id: Annotated[UUID, Depends(get_consented_user_id)]
 ) -> CallRequestResponse:
     return await create_call_request(caller_id, body.callee_id, source=body.source)
+
+
+@calls.post(
+    "/call-requests/quick-match",
+    status_code=201,
+    response_model=CallRequestResponse,
+    responses={
+        403: {"model": ErrorResponse, "description": "consent.required or call.caller_not_open"},
+        409: {"model": ErrorResponse, "description": "call.no_one_available or call.already_active"},
+    },
+)
+async def quick_match_request(
+    caller_id: Annotated[UUID, Depends(get_consented_user_id)],
+    body: QuickMatchRequest | None = None,
+) -> CallRequestResponse:
+    req = body or QuickMatchRequest()
+    return await quick_match_call_request(caller_id, req.filters)
 
 
 @calls.get(
