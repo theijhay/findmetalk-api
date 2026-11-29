@@ -3,9 +3,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, WebSocket
+from fastapi import APIRouter, Depends, Query, Response, WebSocket
 
 from api.core.errors import ErrorResponse
+from api.v1.schemas.presence.cloud import CloudFeedResponse
 from api.v1.schemas.presence.presence import PresenceOpenRequest, PresenceState, PresenceStatusInput
 from api.v1.schemas.presence.ws import WsTicketResponse
 from api.v1.services.auth.dependencies import (
@@ -13,6 +14,7 @@ from api.v1.services.auth.dependencies import (
     get_current_session_identity,
     get_current_user_id,
 )
+from api.v1.services.presence.cloud import list_cloud_entries
 from api.v1.services.presence.presence import (
     close_presence,
     get_presence,
@@ -80,3 +82,24 @@ async def patch_presence_status(
 async def turn_off_presence(user_id: Annotated[UUID, Depends(get_current_user_id)]) -> Response:
     await close_presence(user_id)
     return Response(status_code=204)
+
+
+@presence.get("/cloud", response_model=CloudFeedResponse, tags=["Cloud"])
+async def read_cloud_feed(
+    viewer_id: Annotated[UUID, Depends(get_current_user_id)],
+    language: str | None = None,
+    country: str | None = None,
+    interests: str | None = None,
+    intent: str | None = None,
+    cursor: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> CloudFeedResponse:
+    return await list_cloud_entries(
+        viewer_id,
+        language=language,
+        country=country,
+        interests_csv=interests,
+        intent=intent,
+        cursor=cursor,
+        limit=limit,
+    )

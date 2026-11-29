@@ -19,18 +19,31 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from api.v1.schemas.presence.cloud import (
+    CloudCountEventData,
+    CloudEntryEventData,
+    CloudEntryRemovedData,
+    CloudSubscribeData,
+    CloudUnsubscribeData,
+)
 from api.v1.schemas.presence.presence import PresenceHeartbeatData, PresenceTakenOverData
 from api.v1.schemas.presence.ws import WsAuthData, WsErrorData, WsSessionReadyData
 
 EVENT_SCHEMA_VERSION = 1
 
 SERVER_EVENTS: dict[str, type[BaseModel]] = {
+    "cloud.count": CloudCountEventData,
+    "cloud.entry_added": CloudEntryEventData,
+    "cloud.entry_removed": CloudEntryRemovedData,
+    "cloud.entry_updated": CloudEntryEventData,
     "error": WsErrorData,
     "presence.taken_over": PresenceTakenOverData,
     "session.ready": WsSessionReadyData,
 }
 CLIENT_EVENTS: dict[str, type[BaseModel]] = {
     "auth": WsAuthData,
+    "cloud.subscribe": CloudSubscribeData,
+    "cloud.unsubscribe": CloudUnsubscribeData,
     "presence.heartbeat": PresenceHeartbeatData,
 }
 
