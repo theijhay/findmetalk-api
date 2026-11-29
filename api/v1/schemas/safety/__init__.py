@@ -7,6 +7,7 @@ from api.v1.schemas.safety.blocks import (
 )
 from api.v1.schemas.safety.reports import (
     HIGH_PRIORITY_REASONS,
+    AccountSuspendedEventData,
     ReportCreateRequest,
     ReportCreateResponse,
     ReportPriority,
@@ -17,6 +18,7 @@ from api.v1.schemas.safety.text import TextKind, TextRejectionCode, TextVerdict
 
 __all__ = [
     "HIGH_PRIORITY_REASONS",
+    "AccountSuspendedEventData",
     "BlockCreateRequest",
     "BlockCreateResponse",
     "BlockListItem",

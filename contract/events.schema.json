@@ -3,6 +3,20 @@
   "title": "WebSocketEvents",
   "x-event-schema-version": 1,
   "$defs": {
+    "AccountSuspendedEventData": {
+      "properties": {
+        "moderation_action_id": {
+          "format": "uuid",
+          "title": "Moderation Action Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "moderation_action_id"
+      ],
+      "title": "AccountSuspendedEventData",
+      "type": "object"
+    },
     "CallEndedEventData": {
       "properties": {
         "call_id": {
@@ -582,6 +596,27 @@
   "properties": {
     "server_to_client": {
       "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "account.suspended"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/AccountSuspendedEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
         {
           "type": "object",
           "required": [

@@ -34,10 +34,12 @@ from api.v1.schemas.presence.cloud import (
 )
 from api.v1.schemas.presence.presence import PresenceHeartbeatData, PresenceTakenOverData
 from api.v1.schemas.presence.ws import WsAuthData, WsErrorData, WsSessionReadyData
+from api.v1.schemas.safety.reports import AccountSuspendedEventData
 
 EVENT_SCHEMA_VERSION = 1
 
 SERVER_EVENTS: dict[str, type[BaseModel]] = {
+    "account.suspended": AccountSuspendedEventData,
     "call.ended": CallEndedEventData,
     "call.incoming": CallIncomingEventData,
     "call.participant_reconnected": CallParticipantEventData,
