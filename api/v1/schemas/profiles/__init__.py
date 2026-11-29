@@ -11,13 +11,23 @@ from api.v1.schemas.profiles.profile import (
     ProfileUpsertRequest,
     UiLanguage,
 )
+from api.v1.schemas.profiles.settings import (
+    IntentVisibility,
+    PhotoVisibility,
+    PrivacySettings,
+    PrivacySettingsPatch,
+)
 
 __all__ = [
     "AvatarOption",
     "IntentValue",
+    "IntentVisibility",
     "InterestOption",
     "LanguageOption",
+    "PhotoVisibility",
     "PresenceStatusSummary",
+    "PrivacySettings",
+    "PrivacySettingsPatch",
     "ProfileCard",
     "ProfileMe",
     "ProfileOptions",

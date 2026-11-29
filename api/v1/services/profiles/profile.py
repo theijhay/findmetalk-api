@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.core.errors import raise_validation_error
 from api.db.database import AsyncSessionLocal
 from api.v1.models.profiles.profile import Profile
+from api.v1.models.profiles.settings import UserPrivacySettings
 from api.v1.schemas.profiles.profile import (
     IntentValue,
     PresenceStatusSummary,
@@ -126,6 +127,7 @@ async def upsert_profile_me(user_id: UUID, body: ProfileUpsertRequest) -> Profil
     now = datetime.now(UTC)
     async with AsyncSessionLocal.begin() as db:
         row = await db.get(Profile, user_id, with_for_update=True)
+        privacy = await db.get(UserPrivacySettings, user_id)
         if row is None:
             row = Profile(
                 user_id=user_id,
@@ -135,6 +137,10 @@ async def upsert_profile_me(user_id: UUID, body: ProfileUpsertRequest) -> Profil
                 interests=interests,
                 intent=body.intent,
                 country=country,
+                show_country=privacy.show_country if privacy is not None else False,
+                intent_visibility=privacy.intent_visibility if privacy is not None else "everyone",
+                photo_visibility=privacy.photo_visibility if privacy is not None else "card",
+                hide_recents=privacy.hide_recents if privacy is not None else False,
                 ui_language=body.ui_language,
                 updated_at=now,
             )

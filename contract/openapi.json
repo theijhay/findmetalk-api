@@ -971,6 +971,106 @@
           }
         }
       }
+    },
+    "/api/v1/me/settings": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Read My Settings",
+        "operationId": "read_my_settings_api_v1_me_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacySettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Update My Settings",
+        "operationId": "update_my_settings_api_v1_me_settings_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacySettingsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacySettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1331,6 +1431,99 @@
         },
         "type": "object",
         "title": "PresenceStatusSummary"
+      },
+      "PrivacySettings": {
+        "properties": {
+          "show_country": {
+            "type": "boolean",
+            "title": "Show Country",
+            "default": false
+          },
+          "intent_visibility": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "nobody"
+            ],
+            "title": "Intent Visibility",
+            "default": "everyone"
+          },
+          "photo_visibility": {
+            "type": "string",
+            "enum": [
+              "card",
+              "hidden"
+            ],
+            "title": "Photo Visibility",
+            "default": "card"
+          },
+          "hide_recents": {
+            "type": "boolean",
+            "title": "Hide Recents",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PrivacySettings"
+      },
+      "PrivacySettingsPatch": {
+        "properties": {
+          "show_country": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Country"
+          },
+          "intent_visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "everyone",
+                  "nobody"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent Visibility"
+          },
+          "photo_visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "card",
+                  "hidden"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Visibility"
+          },
+          "hide_recents": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hide Recents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PrivacySettingsPatch"
       },
       "ProfileCard": {
         "properties": {
