@@ -20,8 +20,9 @@ from api.v1.schemas.presence.cloud import (
     CloudSubscribeData,
 )
 from api.v1.schemas.profiles.profile import IntentValue, ProfileCard
+from api.v1.schemas.safety.blocks import BlockSource
 from api.v1.services.presence.presence import register_presence_listener
-from api.v1.services.presence.realtime import publish_cloud_event
+from api.v1.services.presence.realtime import publish_cloud_event, publish_user_event
 from api.v1.services.presence.store import (
     count_live_open_users,
     get_live_statuses,
@@ -39,7 +40,11 @@ from api.v1.services.profiles.options import (
     LANGUAGE_CODE_SET,
 )
 from api.v1.services.profiles.profile import get_profile_cards_by_ids
-from api.v1.services.safety.blocks import get_blocked_user_ids, is_blocked_either_way
+from api.v1.services.safety.blocks import (
+    get_blocked_user_ids,
+    is_blocked_either_way,
+    register_block_created_listener,
+)
 
 CLOUD_COUNT_THROTTLE_SECONDS = 5.0
 
@@ -248,7 +253,13 @@ async def _filter_cloud_message(conn: WsConnection, _channel: str, parsed: dict[
     return True
 
 
+async def _on_block_created(blocker_id: UUID, blocked_id: UUID, _source: BlockSource) -> None:
+    await publish_user_event(blocker_id, "cloud.entry_removed", CloudEntryRemovedData(user_id=blocked_id))
+    await publish_user_event(blocked_id, "cloud.entry_removed", CloudEntryRemovedData(user_id=blocker_id))
+
+
 register_presence_listener(_on_presence_event)
 register_client_handler("cloud.subscribe", _handle_cloud_subscribe)
 register_client_handler("cloud.unsubscribe", _handle_cloud_unsubscribe)
 register_cloud_message_filter(_filter_cloud_message)
+register_block_created_listener(_on_block_created)

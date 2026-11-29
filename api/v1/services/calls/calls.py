@@ -23,8 +23,9 @@ from api.v1.schemas.calls.calls import (
     CallResponse,
     CallStartedEventData,
 )
+from api.v1.schemas.safety.blocks import BlockSource
 from api.v1.services.admin.config import get_config
-from api.v1.services.calls.requests import accept_call_request
+from api.v1.services.calls.requests import accept_call_request, withdraw_pending_requests_between
 from api.v1.services.media_tokens.livekit import (
     get_media_provider,
     register_call_room_resolver,
@@ -33,6 +34,7 @@ from api.v1.services.media_tokens.livekit import (
 from api.v1.services.presence.realtime import publish_user_event
 from api.v1.services.presence.store import set_presence_activity
 from api.v1.services.profiles.profile import get_profile_cards_by_ids
+from api.v1.services.safety.blocks import register_block_created_listener
 
 logger = logging.getLogger(__name__)
 CallEndedListener = Callable[[Call], Awaitable[None]]
@@ -315,5 +317,12 @@ async def _handle_livekit_webhook(payload: dict[str, Any]) -> None:
             )
 
 
+async def _on_block_created(blocker_id: UUID, blocked_id: UUID, source: BlockSource) -> None:
+    await withdraw_pending_requests_between(blocker_id, blocked_id)
+    reason: CallEndReason = "reported" if source == "report" else "blocked"
+    await end_active_calls_between(blocker_id, blocked_id, reason=reason)
+
+
 register_call_room_resolver(_resolve_call_room)
 register_livekit_webhook_handler(_handle_livekit_webhook)
+register_block_created_listener(_on_block_created)
