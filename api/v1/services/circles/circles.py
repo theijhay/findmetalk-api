@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import asc, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.errors import raise_validation_error
 from api.core.media import MediaToken
@@ -252,7 +253,12 @@ async def issue_circle_media_token(circle_id: UUID, *, user_id: UUID) -> MediaTo
     )
 
 
-async def join_circle_member(circle_id: UUID, *, user_id: UUID) -> CircleJoinResponse:
+async def join_circle_member(
+    circle_id: UUID,
+    *,
+    user_id: UUID,
+    on_join_in_tx: Callable[[AsyncSession], Awaitable[None]] | None = None,
+) -> CircleJoinResponse:
     """Add a user to an existing circle, enforcing neutral 409 circle.unavailable rules."""
     blocked_ids = await get_blocked_user_ids(user_id)
     now = datetime.now(UTC)
@@ -301,6 +307,9 @@ async def join_circle_member(circle_id: UUID, *, user_id: UUID) -> CircleJoinRes
                 or await redis_client.exists(callee_lock_key(user_id))
             ):
                 raise HTTPException(409, detail="call.already_active")
+
+            if on_join_in_tx is not None:
+                await on_join_in_tx(db)
 
             if circle.state == "forming":
                 new_state, _ = transition_circle_state("forming", "active")
