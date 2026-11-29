@@ -16,7 +16,7 @@ from api.v1.models.auth.auth import AuthSession, SpentRefreshToken, User
 from api.v1.schemas.auth.auth import ConsentRequirements, TokenPair, UserMe
 
 
-def user_me(user: User, requirements: ConsentRequirements) -> UserMe:
+def user_me(user: User, requirements: ConsentRequirements, *, has_profile: bool = False) -> UserMe:
     return UserMe.model_validate(
         {
             "id": user.id,
@@ -31,9 +31,16 @@ def user_me(user: User, requirements: ConsentRequirements) -> UserMe:
                 rules_version_accepted=user.rules_version_accepted,
                 recording_notice_version_accepted=user.recording_notice_version_accepted,
             ),
+            "has_profile": has_profile,
             "created_at": user.created_at,
         }
     )
+
+
+async def is_user_visible(user_id: UUID) -> bool:
+    async with AsyncSessionLocal() as db:
+        status = await db.scalar(select(User.status).where(User.id == user_id))
+    return status == "active"
 
 
 def _token_pair(user_id: UUID, session_id: UUID, refresh: str, now: datetime) -> TokenPair:
