@@ -2,13 +2,139 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WebSocketEvents",
   "x-event-schema-version": 1,
-  "$defs": {},
+  "$defs": {
+    "WsAuthData": {
+      "properties": {
+        "ticket": {
+          "title": "Ticket",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticket"
+      ],
+      "title": "WsAuthData",
+      "type": "object"
+    },
+    "WsErrorData": {
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "WsErrorData",
+      "type": "object"
+    },
+    "WsSessionReadyData": {
+      "properties": {
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "heartbeat_interval_seconds": {
+          "title": "Heartbeat Interval Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "user_id",
+        "heartbeat_interval_seconds"
+      ],
+      "title": "WsSessionReadyData",
+      "type": "object"
+    }
+  },
   "properties": {
     "server_to_client": {
-      "not": {}
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "error"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/WsErrorData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "session.ready"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/WsSessionReadyData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        }
+      ]
     },
     "client_to_server": {
-      "not": {}
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "auth"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/WsAuthData"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "client_to_server"
+        }
+      ]
     }
   }
 }
