@@ -12,6 +12,7 @@ from api.v1.models.calls.call_request import CallRequest
 from api.v1.models.calls.feedback import CallFeedback
 from api.v1.models.calls.recent import Recent
 from api.v1.models.circles.circle import Circle, CircleMember
+from api.v1.models.circles.invite import CircleInvite
 from api.v1.models.profiles.profile import Profile
 from api.v1.models.profiles.settings import UserPrivacySettings
 from api.v1.models.safety.block import Block
@@ -27,6 +28,7 @@ __all__ = [
     "CallFeedback",
     "CallRequest",
     "Circle",
+    "CircleInvite",
     "CircleMember",
     "ConfigEntry",
     "EmailCode",
