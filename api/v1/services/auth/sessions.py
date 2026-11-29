@@ -45,6 +45,12 @@ async def is_user_visible(user_id: UUID) -> bool:
     return status == "active"
 
 
+async def user_exists(user_id: UUID) -> bool:
+    async with AsyncSessionLocal() as db:
+        found = await db.scalar(select(User.id).where(User.id == user_id))
+    return found is not None
+
+
 def _token_pair(user_id: UUID, session_id: UUID, refresh: str, now: datetime) -> TokenPair:
     secret = settings.JWT_SECRET
     if secret is None:

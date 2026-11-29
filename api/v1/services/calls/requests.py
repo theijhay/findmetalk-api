@@ -6,6 +6,7 @@ from typing import cast
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
+from sqlalchemy import and_, or_, select
 
 from api.core.redis_client import redis_client
 from api.db.database import AsyncSessionLocal
@@ -333,3 +334,35 @@ async def cancel_call_request(request_id: UUID, *, caller_id: UUID) -> None:
         await publish_user_event(
             row.callee_id, "call.request_withdrawn", CallRequestRefEventData(request_id=row.id)
         )
+
+
+async def withdraw_pending_requests_between(user_a: UUID, user_b: UUID) -> list[UUID]:
+    now = datetime.now(UTC)
+    withdrawn: list[CallRequest] = []
+    async with AsyncSessionLocal.begin() as db:
+        rows = list(
+            (
+                await db.scalars(
+                    select(CallRequest)
+                    .where(
+                        CallRequest.state == "ringing",
+                        or_(
+                            and_(CallRequest.caller_id == user_a, CallRequest.callee_id == user_b),
+                            and_(CallRequest.caller_id == user_b, CallRequest.callee_id == user_a),
+                        ),
+                    )
+                    .with_for_update()
+                )
+            ).all()
+        )
+        for row in rows:
+            row.state = "expired"
+            row.resolved_at = now
+            withdrawn.append(row)
+
+    for row in withdrawn:
+        await release_request_locks(row)
+        ref = CallRequestRefEventData(request_id=row.id)
+        await publish_user_event(row.callee_id, "call.request_withdrawn", ref)
+        await publish_user_event(row.caller_id, "call.request_unavailable", ref)
+    return [row.id for row in withdrawn]

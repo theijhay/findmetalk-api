@@ -11,11 +11,13 @@ from api.v1.models.calls.call import Call
 from api.v1.models.calls.call_request import CallRequest
 from api.v1.models.profiles.profile import Profile
 from api.v1.models.profiles.settings import UserPrivacySettings
+from api.v1.models.safety.block import Block
 
 __all__ = [
     "AuditLog",
     "AuthSession",
     "BaseTableModel",
+    "Block",
     "Call",
     "CallRequest",
     "ConfigEntry",
