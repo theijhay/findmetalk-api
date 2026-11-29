@@ -49,7 +49,15 @@ async def clean_calls(migrated_database: None) -> AsyncIterator[None]:
             await connection.execute(delete(Profile))
             await connection.execute(delete(AuthSession))
             await connection.execute(delete(User))
-        for pattern in ("presence:*", "cloud:open*", "ws:ticket:*", "lock:callee:*", "lock:caller:*"):
+        for pattern in (
+            "presence:*",
+            "cloud:open*",
+            "ws:ticket:*",
+            "lock:callee:*",
+            "lock:caller:*",
+            "cooldown:*",
+            "ratelimit:call_requests:*",
+        ):
             keys = [key async for key in redis_client.scan_iter(match=pattern)]
             if keys:
                 await redis_client.delete(*keys)
@@ -200,7 +208,9 @@ async def test_skip_and_expiry_are_indistinguishable_to_caller_and_idempotent(
             assert skip_caller_view["state"] == "unavailable"
             assert skip_callee_view["state"] == "skipped"
 
-            # 2) Expiry path with short timeout.
+            # 2) Expiry path with short timeout (clear skip cooldown so same pair can test expiry).
+            await redis_client.delete(f"cooldown:{caller.id}:{callee.id}")
+
             async def short_timeout() -> int:
                 return 1
 

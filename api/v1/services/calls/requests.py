@@ -19,6 +19,10 @@ from api.v1.schemas.calls.requests import (
     CallRequestSource,
 )
 from api.v1.services.admin.config import get_config
+from api.v1.services.calls.guardrails import (
+    check_and_record_call_request_guardrails,
+    record_skip_cooldown,
+)
 from api.v1.services.calls.state_machine import (
     IllegalCallRequestTransition,
     callee_visible_state,
@@ -78,14 +82,11 @@ def _to_response(row: CallRequest, *, viewer_id: UUID) -> CallRequestResponse:
 
 
 async def _check_guardrails(caller_id: UUID, callee_id: UUID) -> bool:
-    """Hook for #23 invisible anti-abuse guardrails. Returns True if request is allowed."""
-    _ = caller_id, callee_id
-    return True
+    return await check_and_record_call_request_guardrails(caller_id, callee_id)
 
 
 async def _record_skip_cooldown(caller_id: UUID, callee_id: UUID) -> None:
-    """Hook for #23 recall cooldown after skip."""
-    _ = caller_id, callee_id
+    await record_skip_cooldown(caller_id, callee_id)
 
 
 def _schedule_expiry(request_id: UUID, delay_seconds: float) -> None:
