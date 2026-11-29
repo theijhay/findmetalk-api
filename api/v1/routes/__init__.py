@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from api.v1.routes.auth.auth import account, auth
+from api.v1.routes.calls.recents import recents
 from api.v1.routes.calls.requests import calls
 from api.v1.routes.media_tokens.media import media
 from api.v1.routes.presence.ws import presence
@@ -14,6 +15,7 @@ api_version_one.include_router(account)
 api_version_one.include_router(profiles)
 api_version_one.include_router(presence)
 api_version_one.include_router(calls)
+api_version_one.include_router(recents)
 api_version_one.include_router(media)
 api_version_one.include_router(safety)
 api_version_one.include_router(reports)

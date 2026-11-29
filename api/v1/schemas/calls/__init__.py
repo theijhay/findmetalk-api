@@ -7,6 +7,7 @@ from api.v1.schemas.calls.calls import (
     CallResponse,
     CallStartedEventData,
 )
+from api.v1.schemas.calls.recents import RecentAddRequest, RecentItem, RecentListResponse
 from api.v1.schemas.calls.requests import (
     CallIncomingEventData,
     CallRequestCreate,
@@ -38,4 +39,7 @@ __all__ = [
     "CallStartedEventData",
     "QuickMatchFilters",
     "QuickMatchRequest",
+    "RecentAddRequest",
+    "RecentItem",
+    "RecentListResponse",
 ]
