@@ -163,7 +163,12 @@ async def check_session_status(
     async with AsyncSessionLocal() as db:
         row = (
             await db.execute(
-                select(User.status, AuthSession.revoked_at, AuthSession.expires_at, AuthSession.absolute_expires_at)
+                select(
+                    User.status,
+                    AuthSession.revoked_at,
+                    AuthSession.expires_at,
+                    AuthSession.absolute_expires_at,
+                )
                 .join(AuthSession, AuthSession.user_id == User.id)
                 .where(User.id == user_id, AuthSession.id == session_id)
             )

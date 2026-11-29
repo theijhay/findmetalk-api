@@ -3,6 +3,16 @@
   "title": "WebSocketEvents",
   "x-event-schema-version": 1,
   "$defs": {
+    "PresenceHeartbeatData": {
+      "properties": {},
+      "title": "PresenceHeartbeatData",
+      "type": "object"
+    },
+    "PresenceTakenOverData": {
+      "properties": {},
+      "title": "PresenceTakenOverData",
+      "type": "object"
+    },
     "WsAuthData": {
       "properties": {
         "ticket": {
@@ -94,6 +104,27 @@
           ],
           "properties": {
             "event": {
+              "const": "presence.taken_over"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/PresenceTakenOverData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
               "const": "session.ready"
             },
             "v": {
@@ -126,6 +157,30 @@
             },
             "data": {
               "$ref": "#/$defs/WsAuthData"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "client_to_server"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "presence.heartbeat"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/PresenceHeartbeatData"
             },
             "id": {
               "type": "string"

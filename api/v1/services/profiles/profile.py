@@ -22,6 +22,7 @@ from api.v1.schemas.profiles.profile import (
 )
 from api.v1.schemas.safety.text import TextKind
 from api.v1.services.auth.sessions import is_user_visible
+from api.v1.services.presence.store import get_live_status
 from api.v1.services.profiles.options import (
     AVATAR_ID_SET,
     INTENT_SET,
@@ -172,7 +173,8 @@ async def get_profile_card(
         row = await db.get(Profile, target_user_id)
     if row is None:
         raise HTTPException(404, detail="not_found")
-    return profile_to_card(row, status=status)
+    live_status = status if status is not None else await get_live_status(target_user_id)
+    return profile_to_card(row, status=live_status)
 
 
 async def get_profile_cards_by_ids(
