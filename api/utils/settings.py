@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     JWT_SECRET: SecretStr | None = None
     TRUSTED_PROXY_SECRET: SecretStr | None = None
     EMAIL_PROVIDER: Literal["console"] = "console"
+    DISPOSABLE_EMAIL_MODE: Literal["block", "flag"] = "block"
+    DISPOSABLE_EMAIL_DOMAINS_PATH: str = "api/data/disposable_domains.txt"
     OTP_TTL_SECONDS: int = Field(default=600, ge=1)
     OTP_MAX_ATTEMPTS: int = Field(default=5, ge=1)
     OTP_RESEND_SECONDS: int = Field(default=60, ge=1)

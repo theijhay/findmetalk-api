@@ -1,7 +1,8 @@
 """Shared translatable HTTP errors (TR-8, spec 9.6)."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from typing import NoReturn
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -96,6 +97,13 @@ async def unhandled_error_handler(request: Request, exc: Exception) -> JSONRespo
     # Exception messages and tracebacks can contain user input or credentials.
     logger.error("unhandled request error", extra={"error": type(exc).__name__})
     return error_response(request.state.request_id, 500, "internal_error")
+
+
+def raise_validation_error(fields: Sequence[tuple[str, str]]) -> NoReturn:
+    """Raise a structured 422 validation_failed error with translatable field codes."""
+    raise RequestValidationError(
+        [{"loc": ("body", *field.split(".")), "msg": code, "type": code} for field, code in fields]
+    )
 
 
 def install_error_handlers(app: FastAPI) -> None:
