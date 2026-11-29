@@ -12,6 +12,7 @@ from api.v1.models.calls.call_request import CallRequest
 from api.v1.models.profiles.profile import Profile
 from api.v1.models.profiles.settings import UserPrivacySettings
 from api.v1.models.safety.block import Block
+from api.v1.models.safety.moderation_action import ModerationAction
 from api.v1.models.safety.report import Report
 
 __all__ = [
@@ -23,6 +24,7 @@ __all__ = [
     "CallRequest",
     "ConfigEntry",
     "EmailCode",
+    "ModerationAction",
     "Profile",
     "Report",
     "SignupInvite",

@@ -33,3 +33,7 @@ class ReportCreateRequest(BaseModel):
 class ReportCreateResponse(BaseModel):
     id: UUID
     created_at: datetime
+
+
+class AccountSuspendedEventData(BaseModel):
+    moderation_action_id: UUID

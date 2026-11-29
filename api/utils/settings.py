@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     LIVEKIT_API_KEY: SecretStr | None = None
     LIVEKIT_API_SECRET: SecretStr | None = None
     MEDIA_TOKEN_TTL_SECONDS: int = Field(default=900, ge=60, le=3600)
+    MODERATION_ALERT_EMAIL: str | None = None
 
     @field_validator(
         "ENCRYPTION_KEY",
@@ -73,6 +74,7 @@ class Settings(BaseSettings):
         "TRUSTED_PROXY_SECRET",
         "LIVEKIT_API_KEY",
         "LIVEKIT_API_SECRET",
+        "MODERATION_ALERT_EMAIL",
         mode="before",
     )
     @classmethod

@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from api.core.actor import SYSTEM, Actor
 from api.core.errors import raise_validation_error
 from api.db.database import AsyncSessionLocal
+from api.v1.models.safety.moderation_action import ModerationAction
 from api.v1.models.safety.report import Report
 from api.v1.schemas.admin.audit import AuditAction
 from api.v1.schemas.safety.reports import (
@@ -19,6 +20,7 @@ from api.v1.schemas.safety.reports import (
 )
 from api.v1.services.admin import audit
 from api.v1.services.auth.sessions import set_user_status, user_exists
+from api.v1.services.safety.auto_moderation import evaluate_autoflag_and_alerts
 from api.v1.services.safety.block_actions import ensure_block_in_tx
 from api.v1.services.safety.blocks import notify_block_created
 from api.v1.services.safety.suspension import notify_user_suspended
@@ -43,7 +45,7 @@ async def create_report(reporter_id: UUID, body: ReportCreateRequest) -> ReportC
         cleaned_note = None
     priority: ReportPriority = "high" if body.reason in HIGH_PRIORITY_REASONS else "normal"
     now = datetime.now(UTC)
-    suspended_now = False
+    underage_action_id: UUID | None = None
 
     async with AsyncSessionLocal.begin() as db:
         report = Report(
@@ -90,14 +92,29 @@ async def create_report(reporter_id: UUID, body: ReportCreateRequest) -> ReportC
         if body.reason == "underage":
             previous = await set_user_status(db, body.reported_user_id, status="suspended")
             if previous == "active":
-                suspended_now = True
+                action = ModerationAction(
+                    id=uuid4(),
+                    action="suspend",
+                    user_id=body.reported_user_id,
+                    report_id=report.id,
+                    moderator_id=None,
+                    reason="Underage report pending review",
+                    ends_at=None,
+                )
+                db.add(action)
+                await db.flush()
+                underage_action_id = action.id
                 await audit.record(
                     db,
                     actor=SYSTEM,
                     action=AuditAction.USER_SUSPENDED,
                     target_type="user",
                     target_id=body.reported_user_id,
-                    metadata={"reason": "underage_report", "report_id": str(report.id)},
+                    metadata={
+                        "reason": "underage_report",
+                        "report_id": str(report.id),
+                        "moderation_action_id": str(action.id),
+                    },
                 )
 
         db.expunge(report)
@@ -106,8 +123,14 @@ async def create_report(reporter_id: UUID, body: ReportCreateRequest) -> ReportC
     # and removes both from each other's cloud.
     await notify_block_created(reporter_id, body.reported_user_id, "report")
 
-    if suspended_now:
-        await notify_user_suspended(body.reported_user_id)
+    if underage_action_id is not None:
+        await notify_user_suspended(
+            body.reported_user_id,
+            moderation_action_id=underage_action_id,
+            final_event=("account.suspended", {"moderation_action_id": str(underage_action_id)}),
+        )
+
+    await evaluate_autoflag_and_alerts(report, already_suspended=underage_action_id is not None)
 
     for listener in list(_report_created_listeners):
         await listener(report)
