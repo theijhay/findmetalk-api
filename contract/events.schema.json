@@ -3,9 +3,233 @@
   "title": "WebSocketEvents",
   "x-event-schema-version": 1,
   "$defs": {
+    "CloudCountEventData": {
+      "properties": {
+        "open_count": {
+          "title": "Open Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "open_count"
+      ],
+      "title": "CloudCountEventData",
+      "type": "object"
+    },
+    "CloudEntry": {
+      "properties": {
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "avatar_id": {
+          "title": "Avatar Id",
+          "type": "string"
+        },
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Languages",
+          "type": "array"
+        },
+        "interests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Interests",
+          "type": "array"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "enum": [
+                "want_to_talk",
+                "happy_to_listen"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Country"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PresenceStatusSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "user_id",
+        "display_name",
+        "avatar_id",
+        "languages",
+        "interests"
+      ],
+      "title": "CloudEntry",
+      "type": "object"
+    },
+    "CloudEntryEventData": {
+      "properties": {
+        "entry": {
+          "$ref": "#/$defs/CloudEntry"
+        }
+      },
+      "required": [
+        "entry"
+      ],
+      "title": "CloudEntryEventData",
+      "type": "object"
+    },
+    "CloudEntryRemovedData": {
+      "properties": {
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id"
+      ],
+      "title": "CloudEntryRemovedData",
+      "type": "object"
+    },
+    "CloudFilters": {
+      "properties": {
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Language"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Country"
+        },
+        "interests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Interests",
+          "type": "array"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "enum": [
+                "want_to_talk",
+                "happy_to_listen"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent"
+        }
+      },
+      "title": "CloudFilters",
+      "type": "object"
+    },
+    "CloudSubscribeData": {
+      "properties": {
+        "filters": {
+          "$ref": "#/$defs/CloudFilters"
+        }
+      },
+      "title": "CloudSubscribeData",
+      "type": "object"
+    },
+    "CloudUnsubscribeData": {
+      "properties": {},
+      "title": "CloudUnsubscribeData",
+      "type": "object"
+    },
     "PresenceHeartbeatData": {
       "properties": {},
       "title": "PresenceHeartbeatData",
+      "type": "object"
+    },
+    "PresenceStatusSummary": {
+      "properties": {
+        "preset": {
+          "anyOf": [
+            {
+              "enum": [
+                "just_chat",
+                "rough_day",
+                "happy_to_listen",
+                "cant_sleep",
+                "practicing_language",
+                "bored_say_hi",
+                "study_break"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preset"
+        },
+        "custom": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Custom"
+        }
+      },
+      "title": "PresenceStatusSummary",
       "type": "object"
     },
     "PresenceTakenOverData": {
@@ -74,6 +298,90 @@
   "properties": {
     "server_to_client": {
       "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "cloud.count"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CloudCountEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "cloud.entry_added"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CloudEntryEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "cloud.entry_removed"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CloudEntryRemovedData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "cloud.entry_updated"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CloudEntryEventData"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "server_to_client"
+        },
         {
           "type": "object",
           "required": [
@@ -157,6 +465,54 @@
             },
             "data": {
               "$ref": "#/$defs/WsAuthData"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "client_to_server"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "cloud.subscribe"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CloudSubscribeData"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "x-direction": "client_to_server"
+        },
+        {
+          "type": "object",
+          "required": [
+            "event",
+            "v",
+            "data"
+          ],
+          "properties": {
+            "event": {
+              "const": "cloud.unsubscribe"
+            },
+            "v": {
+              "const": 1
+            },
+            "data": {
+              "$ref": "#/$defs/CloudUnsubscribeData"
             },
             "id": {
               "type": "string"

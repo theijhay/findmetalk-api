@@ -31,6 +31,7 @@ from api.v1.services.profiles.options import (
     LANGUAGE_CODE_SET,
     UI_LANGUAGE_SET,
 )
+from api.v1.services.safety.blocks import is_blocked_either_way
 from api.v1.services.safety.text_moderation import check_text
 
 
@@ -166,7 +167,8 @@ async def get_profile_card(
     viewer_id: UUID,
     status: PresenceStatusSummary | None = None,
 ) -> ProfileCard:
-    _ = viewer_id
+    if target_user_id != viewer_id and await is_blocked_either_way(viewer_id, target_user_id):
+        raise HTTPException(404, detail="not_found")
     if not await is_user_visible(target_user_id):
         raise HTTPException(404, detail="not_found")
     async with AsyncSessionLocal() as db:

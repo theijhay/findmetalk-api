@@ -43,6 +43,7 @@ class WsConnection:
     user_id: UUID
     session_id: UUID
     cloud_channels: set[str] = field(default_factory=set)
+    cloud_state: dict[str, Any] = field(default_factory=dict)
     _subscribe_queue: asyncio.Queue[tuple[str, set[str]]] = field(default_factory=asyncio.Queue)
 
     async def send_event(self, event: str, data: Any) -> None:
@@ -57,11 +58,18 @@ class WsConnection:
 
 
 ClientEventHandler = Callable[[WsConnection, dict[str, Any], str | None], Awaitable[None]]
+CloudMessageFilter = Callable[[WsConnection, str, dict[str, Any]], Awaitable[bool]]
 _client_handlers: dict[str, ClientEventHandler] = {}
+_cloud_message_filter: CloudMessageFilter | None = None
 
 
 def register_client_handler(event_name: str, handler: ClientEventHandler) -> None:
     _client_handlers[event_name] = handler
+
+
+def register_cloud_message_filter(predicate: CloudMessageFilter) -> None:
+    global _cloud_message_filter
+    _cloud_message_filter = predicate
 
 
 def _ticket_key(ticket: str) -> str:
@@ -195,6 +203,15 @@ async def handle_websocket(websocket: WebSocket) -> None:
                         stop.set()
                         return
                 else:
+                    channel = item.get("channel")
+                    if (
+                        isinstance(channel, str)
+                        and channel.startswith("cloud:")
+                        and _cloud_message_filter is not None
+                        and isinstance(parsed, dict)
+                    ):
+                        if not await _cloud_message_filter(conn, channel, parsed):
+                            continue
                     await websocket.send_text(raw_data)
 
         async def pump_client() -> None:

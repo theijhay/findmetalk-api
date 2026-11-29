@@ -1,3 +1,13 @@
+from api.v1.schemas.presence.cloud import (
+    CloudCountEventData,
+    CloudEntry,
+    CloudEntryEventData,
+    CloudEntryRemovedData,
+    CloudFeedResponse,
+    CloudFilters,
+    CloudSubscribeData,
+    CloudUnsubscribeData,
+)
 from api.v1.schemas.presence.presence import (
     STATUS_PRESET_SET,
     PresenceHeartbeatData,
@@ -16,6 +26,14 @@ from api.v1.schemas.presence.ws import (
 
 __all__ = [
     "STATUS_PRESET_SET",
+    "CloudCountEventData",
+    "CloudEntry",
+    "CloudEntryEventData",
+    "CloudEntryRemovedData",
+    "CloudFeedResponse",
+    "CloudFilters",
+    "CloudSubscribeData",
+    "CloudUnsubscribeData",
     "PresenceHeartbeatData",
     "PresenceOpenRequest",
     "PresenceState",
