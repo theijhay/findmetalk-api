@@ -19,16 +19,19 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from api.v1.schemas.presence.presence import PresenceHeartbeatData, PresenceTakenOverData
 from api.v1.schemas.presence.ws import WsAuthData, WsErrorData, WsSessionReadyData
 
 EVENT_SCHEMA_VERSION = 1
 
 SERVER_EVENTS: dict[str, type[BaseModel]] = {
     "error": WsErrorData,
+    "presence.taken_over": PresenceTakenOverData,
     "session.ready": WsSessionReadyData,
 }
 CLIENT_EVENTS: dict[str, type[BaseModel]] = {
     "auth": WsAuthData,
+    "presence.heartbeat": PresenceHeartbeatData,
 }
 
 

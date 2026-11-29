@@ -57,3 +57,10 @@ async def get_current_session_identity(
     identity: Annotated[tuple[UUID, UUID], Depends(bearer_identity)],
 ) -> tuple[UUID, UUID]:
     return user.id, identity[1]
+
+
+async def get_consented_session_identity(
+    user: Annotated[User, Depends(get_consented_user)],
+    identity: Annotated[tuple[UUID, UUID], Depends(bearer_identity)],
+) -> tuple[UUID, UUID]:
+    return user.id, identity[1]
